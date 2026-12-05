@@ -1,0 +1,225 @@
+/* ============================================================================
+ * SIMPTK YAYASAN WACHID HASYIM SURABAYA
+ * Tema: Kuning (#FACC15) - Biru (#1E3A8A / #1D4ED8) - Putih (#FFFFFF)
+ * Hemat Resource, Cepat, Custom Loading & Print-Ready
+ * ========================================================================== */
+
+:root {
+  --ywh-navy: #1E3A8A;
+  --ywh-blue: #1D4ED8;
+  --ywh-blue-soft: #EFF6FF;
+  --ywh-yellow: #FACC15;
+  --ywh-gold: #EAB308;
+  --ywh-yellow-soft: #FEFCE8;
+  --ywh-white: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #F8FAFC;
+  color: #0F172A;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbar ringan */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* ============================================================================
+ * CUSTOM PAGE PRELOADER (BRANDED KUNING - BIRU - PUTIH)
+ * ========================================================================== */
+#simptk-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0F2563 0%, #1E3A8A 55%, #1D4ED8 100%);
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+#simptk-preloader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-emblem-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #FACC15;
+  border-right-color: #FDE047;
+  animation: ywhSpin 0.85s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.loader-ring-inner {
+  position: absolute;
+  inset: 9px;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(250, 204, 21, 0.18);
+  border-bottom-color: #FFFFFF;
+  animation: ywhSpinReverse 1.15s linear infinite;
+}
+
+.loader-emblem-icon {
+  width: 42px;
+  height: 42px;
+  animation: ywhPulse 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.28));
+}
+
+.loader-bar-track {
+  width: 160px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.loader-bar-fill {
+  height: 100%;
+  width: 45%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #FACC15, #FEF08A, #FACC15);
+  animation: ywhSlide 1.1s ease-in-out infinite;
+}
+
+/* ============================================================================
+ * TOP AJAX PROGRESS BAR & FLOATING AJAX LOADER
+ * ========================================================================== */
+#simptk-top-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  z-index: 9998;
+  background: linear-gradient(90deg, #FACC15 0%, #FDE047 60%, #FFFFFF 100%);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
+  transition: width 0.22s ease, opacity 0.25s ease;
+  opacity: 0;
+}
+
+#simptk-ajax-overlay {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9990;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #1E3A8A;
+  color: #FFFFFF;
+  border: 1.5px solid #FACC15;
+  box-shadow: 0 12px 28px -6px rgba(30, 58, 138, 0.4);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+#simptk-ajax-overlay.is-visible {
+  display: flex;
+  animation: ywhFadeUp 0.18s ease;
+}
+
+.mini-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #FACC15;
+  animation: ywhSpin 0.65s linear infinite;
+}
+
+/* Skeleton Shimmer untuk tabel saat memuat data */
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+  background-size: 200% 100%;
+  animation: ywhShimmer 1.2s infinite;
+}
+
+/* Sidebar active item styling */
+.nav-item-active {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(250, 204, 21, 0.06) 100%);
+  color: #FEF08A !important;
+  border-left: 3px solid #FACC15;
+}
+
+/* Watermark SPECIMEN siap dipakai di Tahap 4 */
+.specimen-watermark {
+  position: relative;
+}
+.specimen-watermark::after {
+  content: 'SPECIMEN';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-32deg);
+  font-size: 7rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: rgba(30, 58, 138, 0.1);
+  pointer-events: none;
+  z-index: 50;
+}
+
+@keyframes ywhSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes ywhSpinReverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes ywhPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@keyframes ywhSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes ywhFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ywhShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #FFFFFF !important; }
+}

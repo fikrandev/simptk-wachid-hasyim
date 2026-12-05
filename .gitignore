@@ -1,0 +1,11 @@
+# Uploaded user files (keep directory security & structure)
+uploads/*
+!uploads/.htaccess
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/

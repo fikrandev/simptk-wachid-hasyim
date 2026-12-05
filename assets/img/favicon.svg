@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Logo SIMPTK Yayasan Wachid Hasyim Surabaya">
+  <defs>
+    <linearGradient id="ywhBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="ywhGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield base -->
+  <path d="M32 3 L56 12 V31 C56 46.5 45.6 56.8 32 61 C18.4 56.8 8 46.5 8 31 V12 Z" fill="url(#ywhBlue)" stroke="url(#ywhGold)" stroke-width="3.2" stroke-linejoin="round"/>
+  <!-- Inner subtle highlight -->
+  <path d="M32 8 L51 15.2 V31 C51 43.3 42.7 51.8 32 55.4 C21.3 51.8 13 43.3 13 31 V15.2 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.2"/>
+  <!-- Gold 5-point star (emblem of excellence) -->
+  <polygon points="32,12.5 34.1,17.8 39.8,18.2 35.4,21.8 36.8,27.3 32,24.2 27.2,27.3 28.6,21.8 24.2,18.2 29.9,17.8" fill="url(#ywhGold)"/>
+  <!-- Open book (Pendidikan) -->
+  <path d="M18 33.5 C23 31.8 28.5 32.8 31.3 35.5 V47.2 C28.2 44.8 23 44 18 45.5 Z" fill="#FFFFFF"/>
+  <path d="M46 33.5 C41 31.8 35.5 32.8 32.7 35.5 V47.2 C35.8 44.8 41 44 46 45.5 Z" fill="#FEF08A"/>
+  <!-- Book spine accent -->
+  <rect x="31" y="35" width="2" height="12.8" rx="1" fill="#1E3A8A"/>
+</svg>
