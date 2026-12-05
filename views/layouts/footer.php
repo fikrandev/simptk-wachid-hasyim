@@ -1,9 +1,8 @@
       </main>
 
       <!-- Footer -->
-      <footer class="px-6 py-4 text-xs text-slate-400 border-t border-slate-200/70 bg-white/60 flex flex-col sm:flex-row items-center justify-between gap-2 no-print">
-        <div>&copy; <?= date('Y') ?> <strong class="text-blue-900">Yayasan Wachid Hasyim Surabaya</strong> — SIMPTK.</div>
-        <div>PHP Native • MySQL • Tailwind CSS • jQuery</div>
+      <footer class="px-6 py-4 text-xs text-slate-400 border-t border-slate-200/70 bg-white/60 flex items-center justify-between gap-2 no-print">
+        <div>&copy; <?= date('Y') ?> <strong class="text-blue-900"><?= e(Settings::get('org_name', APP_ORG)) ?></strong> — <?= e(Settings::get('app_name', APP_NAME)) ?>.</div>
       </footer>
     </div>
   </div>
