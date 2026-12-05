@@ -224,6 +224,7 @@ if ($type === 'ptk_personal') {
                rp.nama AS pendidikan_nama, ru.nama AS universitas_nama, rpr.nama AS prodi_nama,
                rsk.nama AS status_peg_nama, rt.nama AS tupoksi_nama, rbs.nama AS bidang_studi_nama,
                rj.nama AS jabatan_nama,
+               rjs.nama AS custom_nama, rjs.judul_sk AS custom_judul, rjs.redaksi_pertama AS custom_redaksi, rjs.pakai_tst AS custom_pakai_tst,
                pr.nama_periode,
                ks.file_path AS sk_kop_path
         FROM sk_tugas sk
@@ -236,6 +237,7 @@ if ($type === 'ptk_personal') {
         LEFT JOIN ref_tupoksi rt ON rt.id = p.tupoksi_id
         LEFT JOIN ref_bidang_studi rbs ON rbs.id = p.bidang_studi_id
         LEFT JOIN ref_jabatan rj ON rj.id = sk.jabatan_id
+        LEFT JOIN ref_jenis_sk rjs ON rjs.id = sk.jenis_sk_custom_id
         LEFT JOIN periode_registrasi pr ON pr.id = sk.periode_id
         LEFT JOIN kop_surat ks ON ks.id = sk.kop_surat_id
         WHERE sk.id IN ({$placeholders})
@@ -357,7 +359,7 @@ if ($type === 'ptk_personal') {
       $nmGelar = trim(($doc['gelar_depan'] ? $doc['gelar_depan'] . ' ' : '') . $doc['nama_ptk'] . ($doc['gelar_belakang'] ? ', ' . $doc['gelar_belakang'] : ''));
       $niyDisp = $doc['niy'] ?: Helpers::generateNiy($doc['tanggal_lahir'], $doc['tmt'], $doc['pegawai_id']);
       $mkDoc   = Helpers::hitungMasaKerja($doc['tmt']);
-      $tentang = $skTitleMap[$doc['jenis_sk']] ?? 'SURAT KEPUTUSAN PENGURUS YAYASAN';
+      $tentang = !empty($doc['custom_judul']) ? $doc['custom_judul'] : ($skTitleMap[$doc['jenis_sk']] ?? 'SURAT KEPUTUSAN PENGURUS YAYASAN');
     ?>
     <div class="sheet sk-page bg-white mx-auto max-w-[210mm] p-8 rounded-xl shadow-xl border border-slate-200">
       <?php if ($isSpecimen): ?>
@@ -421,7 +423,9 @@ if ($type === 'ptk_personal') {
             <td class="align-top font-bold py-1">PERTAMA</td>
             <td class="align-top py-1">:</td>
             <td class="align-top py-1">
-              <?php if ($doc['jenis_sk'] === 'pensiun'): ?>
+              <?php if (!empty($doc['custom_redaksi'])): ?>
+                <?= e($doc['custom_redaksi']) ?>
+              <?php elseif ($doc['jenis_sk'] === 'pensiun'): ?>
                 Memberhentikan dengan hormat karena memasuki masa pensiun dengan ucapan terima kasih atas pengabdiannya kepada:
               <?php elseif ($doc['jenis_sk'] === 'struktural'): ?>
                 Mengangkat dan menetapkan sebagai <strong><?= e($doc['jabatan_nama'] ?? 'Pejabat Struktural') ?></strong> pada <strong><?= e($doc['nama_sekolah']) ?></strong> kepada:
@@ -438,14 +442,18 @@ if ($type === 'ptk_personal') {
                   <tr><td class="py-1.5 px-3 bg-slate-50 font-bold">Tempat, Tanggal Lahir</td><td class="py-1.5 px-3"><?= e(($doc['tempat_lahir'] ?? '-') . ', ' . Helpers::tanggalIndo($doc['tanggal_lahir'])) ?></td></tr>
                   <tr><td class="py-1.5 px-3 bg-slate-50 font-bold">Pendidikan Terakhir</td><td class="py-1.5 px-3"><?= e(trim(($doc['pendidikan_nama'] ?? '-') . ($doc['prodi_nama'] ? ' — ' . $doc['prodi_nama'] : ''))) ?></td></tr>
                   <tr><td class="py-1.5 px-3 bg-slate-50 font-bold">Unit Tugas / Sekolah</td><td class="py-1.5 px-3 font-bold"><?= e($doc['nama_sekolah']) ?> (NPSN: <?= e($doc['npsn']) ?>)</td></tr>
-                  <?php if ($doc['jenis_sk'] === 'struktural' && !empty($doc['jabatan_nama'])): ?>
-                    <tr><td class="py-1.5 px-3 bg-yellow-50 font-bold">Jabatan Struktural</td><td class="py-1.5 px-3 font-extrabold text-blue-950"><?= e($doc['jabatan_nama']) ?></td></tr>
-                  <?php else: ?>
+                  <?php if (!empty($doc['jabatan_nama'])): ?>
+                    <tr><td class="py-1.5 px-3 bg-yellow-50 font-bold">Jabatan</td><td class="py-1.5 px-3 font-extrabold text-blue-950"><?= e($doc['jabatan_nama']) ?></td></tr>
+                  <?php endif; ?>
+                  <?php if ($doc['jenis_sk'] !== 'struktural'): ?>
                     <tr><td class="py-1.5 px-3 bg-slate-50 font-bold">Status / Tupoksi</td><td class="py-1.5 px-3"><?= e(($doc['status_peg_nama'] ?? '-') . ' / ' . ($doc['tupoksi_nama'] ?? '-')) ?><?= !empty($doc['bidang_studi_nama']) ? ' (' . e($doc['bidang_studi_nama']) . ')' : '' ?></td></tr>
+                  <?php endif; ?>
+                  <?php if (!empty($doc['jenis_sk_custom_id']) && !empty($doc['keterangan'])): ?>
+                    <tr><td class="py-1.5 px-3 bg-yellow-50/70 font-bold">Uraian / Keterangan</td><td class="py-1.5 px-3 font-semibold text-blue-950"><?= e($doc['keterangan']) ?></td></tr>
                   <?php endif; ?>
                   <tr><td class="py-1.5 px-3 bg-slate-50 font-bold">Masa Kerja</td><td class="py-1.5 px-3"><?= e($mkDoc['label']) ?></td></tr>
                   <tr>
-                    <td class="py-1.5 px-3 bg-slate-50 font-bold"><?= $doc['jenis_sk'] === 'pensiun' ? 'TMT Pensiun' : 'Berlaku (TMT s.d TST)' ?></td>
+                    <td class="py-1.5 px-3 bg-slate-50 font-bold"><?= $doc['jenis_sk'] === 'pensiun' ? 'TMT Pensiun' : (!empty($doc['tst_sk']) ? 'Berlaku (TMT s.d TST)' : 'Mulai Berlaku (TMT)') ?></td>
                     <td class="py-1.5 px-3 font-bold text-blue-900">
                       <?= e(Helpers::tanggalIndo($doc['tmt_sk'])) ?>
                       <?php if ($doc['jenis_sk'] !== 'pensiun' && !empty($doc['tst_sk'])): ?>

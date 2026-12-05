@@ -40,12 +40,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 : [];
             $kop      = $pdo->query("SELECT id, nama_kop, tahun_awal, tahun_akhir FROM kop_surat WHERE is_active = 1 ORDER BY tahun_akhir DESC, id DESC")->fetchAll();
             $jabatan  = $pdo->query("SELECT id, nama FROM ref_jabatan ORDER BY id ASC")->fetchAll();
+            $customTypes = $pdo->query("SELECT * FROM ref_jenis_sk ORDER BY id ASC")->fetchAll();
 
             Response::success('Data inisialisasi SK dimuat.', [
-                'periodes' => $periodes,
-                'sekolah'  => $sekolah,
-                'kop'      => $kop,
-                'jabatan'  => $jabatan,
+                'periodes'     => $periodes,
+                'sekolah'      => $sekolah,
+                'kop'          => $kop,
+                'jabatan'      => $jabatan,
+                'custom_types' => $customTypes,
             ]);
 
         /**
@@ -298,6 +300,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             Response::success('Data SK Struktural dimuat.', ['ptks' => $ptks, 'issued' => $issued]);
 
         /**
+         * 6. ADMIN: Daftar PTK & SK Terbit untuk Jenis SK Custom
+         */
+        case 'custom_sk_list':
+            Auth::requireRoles(['admin'], true);
+            $customId  = (int)($_GET['custom_type_id'] ?? 0);
+            $sekolahId = (int)($_GET['sekolah_id'] ?? 0);
+            if ($customId <= 0) Response::error('Jenis SK Custom tidak valid.', 422);
+
+            $tSt = db()->prepare("SELECT * FROM ref_jenis_sk WHERE id = :id LIMIT 1");
+            $tSt->execute(['id' => $customId]);
+            $ctype = $tSt->fetch();
+            if (!$ctype) Response::error('Jenis SK Custom tidak ditemukan.', 404);
+
+            $pSql = "
+                SELECT p.id, p.sekolah_id, p.nik, p.niy, p.nama_ptk, p.gelar_depan, p.gelar_belakang,
+                       s.nama_sekolah, rt.nama AS tupoksi_nama
+                FROM ptk p
+                JOIN sekolah s ON s.id = p.sekolah_id
+                LEFT JOIN ref_tupoksi rt ON rt.id = p.tupoksi_id
+                WHERE p.status_ptk IN ('Aktif','Pengaktifan Kembali')
+            ";
+            $pParams = [];
+            if ($sekolahId > 0) {
+                $pSql .= ' AND p.sekolah_id = :sid';
+                $pParams['sid'] = $sekolahId;
+            }
+            $pSql .= ' ORDER BY s.nama_sekolah ASC, p.nama_ptk ASC';
+            $pSt = db()->prepare($pSql);
+            $pSt->execute($pParams);
+            $ptks = $pSt->fetchAll();
+            foreach ($ptks as &$pt) $pt['nama_gelar'] = formatNamaGelar($pt);
+
+            $iSql = "
+                SELECT sk.*, p.nik, p.niy, p.nama_ptk, p.gelar_depan, p.gelar_belakang,
+                       s.nama_sekolah, j.nama AS jabatan_nama
+                FROM sk_tugas sk
+                JOIN ptk p ON p.id = sk.ptk_id
+                JOIN sekolah s ON s.id = sk.sekolah_id
+                LEFT JOIN ref_jabatan j ON j.id = sk.jabatan_id
+                WHERE sk.jenis_sk_custom_id = :cid
+            ";
+            $iParams = ['cid' => $customId];
+            if ($sekolahId > 0) {
+                $iSql .= ' AND sk.sekolah_id = :sid';
+                $iParams['sid'] = $sekolahId;
+            }
+            $iSql .= ' ORDER BY sk.nomor_urut DESC, sk.id DESC';
+            $iSt = db()->prepare($iSql);
+            $iSt->execute($iParams);
+            $issued = $iSt->fetchAll();
+            foreach ($issued as &$is) $is['nama_gelar'] = formatNamaGelar($is);
+
+            $nSt = db()->prepare("SELECT COALESCE(MAX(nomor_urut), 0) + 1 FROM sk_tugas WHERE jenis_sk_custom_id = :cid");
+            $nSt->execute(['cid' => $customId]);
+            $nextNo = max(1, (int)$nSt->fetchColumn());
+
+            Response::success('Data SK Custom dimuat.', [
+                'type'        => $ctype,
+                'ptks'        => $ptks,
+                'issued'      => $issued,
+                'next_number' => $nextNo,
+            ]);
+
+        /**
          * KEPALA SEKOLAH & PTK: Status SK Periodik, SK 0 Tahun, SK Struktural (SPECIMEN)
          */
         case 'my_sk_status':
@@ -365,16 +431,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             $struktural = $st3->fetchAll();
             foreach ($struktural as &$r) $r['nama_gelar'] = formatNamaGelar($r);
 
-            // 4. SK Lainnya milik sendiri (Aktif Kembali / Pensiun / Perbaikan)
+            // 4. SK Lainnya & SK Custom (Aktif Kembali / Pensiun / Perbaikan / Custom)
             $st4 = db()->prepare("
-                SELECT sk.*, p.nama_ptk, p.gelar_depan, p.gelar_belakang, s.nama_sekolah
+                SELECT sk.*, p.nama_ptk, p.gelar_depan, p.gelar_belakang, s.nama_sekolah,
+                       j.nama AS jabatan_nama, rjs.nama AS custom_nama
                 FROM sk_tugas sk
                 JOIN ptk p ON p.id = sk.ptk_id
                 JOIN sekolah s ON s.id = sk.sekolah_id
-                WHERE sk.ptk_id = :pid AND sk.jenis_sk IN ('aktif_kembali','pensiun','perbaikan')
+                LEFT JOIN ref_jabatan j ON j.id = sk.jabatan_id
+                LEFT JOIN ref_jenis_sk rjs ON rjs.id = sk.jenis_sk_custom_id
+                WHERE (sk.jenis_sk_custom_id IS NOT NULL OR sk.jenis_sk IN ('aktif_kembali','pensiun','perbaikan'))
+                  AND " . ($role === 'kepala_sekolah' ? 'sk.sekolah_id = :scope_id' : 'sk.ptk_id = :scope_id') . "
                 ORDER BY sk.id DESC
             ");
-            $st4->execute(['pid' => $ptkId]);
+            $st4->execute(['scope_id' => $role === 'kepala_sekolah' ? $sekolahId : $ptkId]);
             $lainnya = $st4->fetchAll();
             foreach ($lainnya as &$r) $r['nama_gelar'] = formatNamaGelar($r);
 
@@ -683,6 +753,162 @@ switch ($action) {
         } catch (Throwable $e) {
             $pdo->rollBack();
             Response::error('Gagal menerbitkan SK Struktural: ' . $e->getMessage(), 500);
+        }
+
+    /**
+     * 6. CRUD Jenis SK Custom (Admin)
+     */
+    case 'custom_type_save':
+        $id          = (int)($_POST['id'] ?? 0);
+        $nama        = Security::cleanString($_POST['nama'] ?? '', 120);
+        $judulSk     = Security::cleanString($_POST['judul_sk'] ?? '', 220);
+        $redaksi     = Security::cleanString($_POST['redaksi_pertama'] ?? '', 1000);
+        $fmtDefault  = Security::cleanString($_POST['format_nomor_default'] ?? '', 120);
+        $pakaiTst    = ((int)($_POST['pakai_tst'] ?? 1)) === 1 ? 1 : 0;
+        $pakaiJab    = ((int)($_POST['pakai_jabatan'] ?? 0)) === 1 ? 1 : 0;
+
+        if ($nama === '' || $judulSk === '') {
+            Response::error('Nama Jenis SK dan Judul SK (TENTANG) wajib diisi.', 422);
+        }
+
+        $slug = strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/', '_', $nama), '_'));
+        if ($slug === '') $slug = 'custom_' . time();
+        $reserved = ['periodik', 'sk_0_tahun', 'aktif_kembali', 'pensiun', 'struktural', 'perbaikan'];
+        if (in_array($slug, $reserved, true)) {
+            $slug = 'custom_' . $slug;
+        }
+        $slug = substr($slug, 0, 48);
+
+        try {
+            if ($id > 0) {
+                db()->prepare("
+                    UPDATE ref_jenis_sk
+                    SET nama = :n, judul_sk = :j, redaksi_pertama = :r,
+                        format_nomor_default = :f, pakai_tst = :pt, pakai_jabatan = :pj
+                    WHERE id = :id
+                ")->execute([
+                    'n' => $nama, 'j' => $judulSk, 'r' => $redaksi ?: null,
+                    'f' => $fmtDefault ?: null, 'pt' => $pakaiTst, 'pj' => $pakaiJab, 'id' => $id,
+                ]);
+                Auth::log('update', 'ref_jenis_sk', "Update jenis SK custom ID {$id}: {$nama}");
+                Response::success("Jenis SK '{$nama}' berhasil diperbarui.");
+            } else {
+                // Pastikan kode unik
+                $baseKode = $slug;
+                $suf = 1;
+                $chk = db()->prepare("SELECT id FROM ref_jenis_sk WHERE kode = :k LIMIT 1");
+                while (true) {
+                    $chk->execute(['k' => $slug]);
+                    if (!$chk->fetch()) break;
+                    $slug = substr($baseKode, 0, 44) . '_' . $suf++;
+                }
+
+                db()->prepare("
+                    INSERT INTO ref_jenis_sk (kode, nama, judul_sk, redaksi_pertama, format_nomor_default, pakai_tst, pakai_jabatan)
+                    VALUES (:k, :n, :j, :r, :f, :pt, :pj)
+                ")->execute([
+                    'k' => $slug, 'n' => $nama, 'j' => $judulSk, 'r' => $redaksi ?: null,
+                    'f' => $fmtDefault ?: null, 'pt' => $pakaiTst, 'pj' => $pakaiJab,
+                ]);
+                $newId = (int)db()->lastInsertId();
+                Auth::log('create', 'ref_jenis_sk', "Tambah jenis SK custom: {$nama}");
+                Response::success("Jenis SK Custom '{$nama}' berhasil ditambahkan!", ['id' => $newId]);
+            }
+        } catch (PDOException $e) {
+            if ((int)($e->errorInfo[1] ?? 0) === 1062) {
+                Response::error("Nama Jenis SK '{$nama}' sudah ada.", 422);
+            }
+            Response::error('Gagal menyimpan Jenis SK Custom.', 500);
+        }
+
+    case 'custom_type_delete':
+        $id = (int)($_POST['id'] ?? 0);
+        if ($id <= 0) Response::error('ID Jenis SK tidak valid.', 422);
+
+        $chk = db()->prepare("SELECT COUNT(*) FROM sk_tugas WHERE jenis_sk_custom_id = :id");
+        $chk->execute(['id' => $id]);
+        if ((int)$chk->fetchColumn() > 0) {
+            Response::error('Jenis SK ini tidak dapat dihapus karena sudah memiliki dokumen SK terbit.', 422);
+        }
+        db()->prepare("DELETE FROM ref_jenis_sk WHERE id = :id")->execute(['id' => $id]);
+        Auth::log('delete', 'ref_jenis_sk', "Hapus jenis SK custom ID {$id}");
+        Response::success('Jenis SK Custom berhasil dihapus.');
+
+    /**
+     * 7. Generate SK Custom (Massal / Satuan via Checkbox)
+     */
+    case 'generate_custom':
+        $customId  = (int)($_POST['custom_type_id'] ?? 0);
+        $ptkIds    = json_decode((string)($_POST['ptk_ids'] ?? '[]'), true);
+        $formatNo  = Security::cleanString($_POST['format_nomor'] ?? '', 120);
+        $nomorAwal = max(1, (int)($_POST['nomor_awal'] ?? 1));
+        $tmtSk     = trim((string)($_POST['tmt_sk'] ?? date('Y-m-d')));
+        $tstSk     = trim((string)($_POST['tst_sk'] ?? '')) ?: null;
+        $jabatanId = (int)($_POST['jabatan_id'] ?? 0) ?: null;
+        $ket       = Security::cleanString($_POST['keterangan'] ?? '', 500);
+        $kopId     = (int)($_POST['kop_surat_id'] ?? 0) ?: pickDefaultKopId();
+
+        if ($customId <= 0 || !is_array($ptkIds) || empty($ptkIds) || $formatNo === '' || $tmtSk === '') {
+            Response::error('Jenis SK, minimal 1 PTK terpilih, Format Nomor SK, dan TMT wajib diisi.', 422);
+        }
+
+        $tSt = db()->prepare("SELECT * FROM ref_jenis_sk WHERE id = :id LIMIT 1");
+        $tSt->execute(['id' => $customId]);
+        $ctype = $tSt->fetch();
+        if (!$ctype) Response::error('Jenis SK Custom tidak ditemukan.', 404);
+
+        if ((int)$ctype['pakai_tst'] !== 1) $tstSk = null;
+        if ((int)$ctype['pakai_jabatan'] !== 1) $jabatanId = null;
+
+        $pdo = db();
+        $pdo->beginTransaction();
+        $generated = 0;
+        $curNo = $nomorAwal;
+        try {
+            $pSel = $pdo->prepare("SELECT id, sekolah_id FROM ptk WHERE id = :pid LIMIT 1");
+            $ins  = $pdo->prepare("
+                INSERT INTO sk_tugas (
+                    jenis_sk, jenis_sk_custom_id, kop_surat_id, sekolah_id, ptk_id, jabatan_id,
+                    format_nomor, nomor_urut, nomor_sk, tmt_sk, tst_sk, keterangan, status_ttd, generated_by
+                ) VALUES (
+                    :jsk, :cid, :kop, :sid, :pid, :jid,
+                    :fmt, :urut, :nosk, :tmt, :tst, :ket, 'specimen', :uid
+                )
+            ");
+            foreach ($ptkIds as $rawPid) {
+                $pSel->execute(['pid' => (int)$rawPid]);
+                $ptk = $pSel->fetch();
+                if (!$ptk) continue;
+
+                $nomorSk = Helpers::formatNomorSk($formatNo, $curNo);
+                $ins->execute([
+                    'jsk'  => $ctype['kode'],
+                    'cid'  => $ctype['id'],
+                    'kop'  => $kopId,
+                    'sid'  => $ptk['sekolah_id'],
+                    'pid'  => $ptk['id'],
+                    'jid'  => $jabatanId,
+                    'fmt'  => $formatNo,
+                    'urut' => $curNo,
+                    'nosk' => $nomorSk,
+                    'tmt'  => $tmtSk,
+                    'tst'  => $tstSk,
+                    'ket'  => $ket ?: $ctype['nama'],
+                    'uid'  => $user['id'],
+                ]);
+                $curNo++;
+                $generated++;
+            }
+            if ($generated === 0) {
+                $pdo->rollBack();
+                Response::error('Tidak ada PTK valid untuk diterbitkan SK.', 422);
+            }
+            $pdo->commit();
+            Auth::log('generate_custom', 'sk_tugas', "Terbitkan {$generated} {$ctype['nama']}");
+            Response::success("Berhasil menerbitkan {$generated} {$ctype['nama']}!");
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            Response::error('Gagal menerbitkan SK Custom: ' . $e->getMessage(), 500);
         }
 
     case 'delete_sk':

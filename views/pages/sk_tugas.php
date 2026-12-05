@@ -5,15 +5,21 @@ $role = Auth::role();
 ?>
 
 <?php if ($role === 'admin'): ?>
-<!-- ========================== ADMIN: 5 SUB-MODUL PENERBITAN SK ========================== -->
-<div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-3 mb-5">
-  <div class="flex flex-wrap gap-2">
+<!-- ========================== ADMIN: 5 SUB-MODUL DEFAULT + JENIS SK CUSTOM ========================== -->
+<div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-3 mb-5 flex flex-wrap items-center justify-between gap-2">
+  <div id="sk-tabs-wrap" class="flex flex-wrap gap-2">
     <button type="button" data-sub="periodik" class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white shadow-sm transition">1. Periodik SK</button>
     <button type="button" data-sub="sk0" class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">2. SK 0 Tahun</button>
     <button type="button" data-sub="aktif_kembali" class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">3. SK Aktif Kembali</button>
     <button type="button" data-sub="pensiun" class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">4. SK Pensiun</button>
     <button type="button" data-sub="struktural" class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">5. SK Struktural</button>
+    <!-- Tab Jenis SK Custom dirender otomatis di sini -->
+    <span id="sk-custom-tabs-slot" class="contents"></span>
   </div>
+  <button type="button" id="btn-add-custom-sk-type"
+          class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-extrabold text-xs shadow-sm border border-yellow-500/40 transition shrink-0">
+    + Tambah Jenis SK Custom
+  </button>
 </div>
 
 <!-- ==================== SUB 1: PERIODIK SK ==================== -->
@@ -284,6 +290,155 @@ $role = Auth::role();
   </div>
 </div>
 
+<!-- ==================== SUB 6+: PANEL DINAMIS JENIS SK CUSTOM ==================== -->
+<div id="sub-custom" class="sk-panel hidden space-y-5">
+  <div class="bg-white rounded-2xl border border-blue-100 shadow-sm p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-yellow-200 text-blue-950">JENIS SK CUSTOM</span>
+          <h2 id="cust-title" class="text-base font-extrabold text-blue-950">SK Custom</h2>
+        </div>
+        <p id="cust-judul-desc" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="cust-filter-sekolah" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white min-w-[190px]"></select>
+        <button type="button" id="btn-edit-custom-type" class="px-3 py-2 rounded-xl bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-xs">Edit Jenis SK</button>
+        <button type="button" id="btn-del-custom-type" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs">Hapus Jenis SK</button>
+      </div>
+    </div>
+
+    <!-- Form Generate Massal / Satuan SK Custom -->
+    <div class="mt-4 p-4 rounded-2xl bg-blue-50/70 border border-blue-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+      <div class="md:col-span-4">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">Format Nomor SK *</label>
+        <input type="text" id="cust-format" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono bg-white">
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">Nomor Awal *</label>
+        <input type="number" id="cust-awal" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold bg-white">
+      </div>
+      <div class="md:col-span-3">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">TMT SK *</label>
+        <input type="date" id="cust-tmt" value="<?= date('Y-m-d') ?>" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+      </div>
+      <div id="cust-tst-wrap" class="md:col-span-3">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">TST SK</label>
+        <input type="date" id="cust-tst" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+      </div>
+      <div id="cust-jab-wrap" class="md:col-span-4 hidden">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">Jabatan (Opsional)</label>
+        <select id="cust-jabatan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+      </div>
+      <div class="md:col-span-4">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">Kop Surat</label>
+        <select id="cust-kop" class="sk-kop-select w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+      </div>
+      <div class="md:col-span-5">
+        <label class="block text-[11px] font-bold uppercase text-blue-950 mb-1">Uraian Tugas / Keterangan (Tercetak di SK)</label>
+        <input type="text" id="cust-ket" placeholder="Contoh: Ditugaskan sebagai Wali Kelas XII / Mutasi ke SMK..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+      </div>
+      <div class="md:col-span-3">
+        <button type="button" id="btn-gen-custom"
+                class="w-full py-2.5 px-4 rounded-xl bg-blue-900 hover:bg-blue-950 text-white font-extrabold text-xs border-b-4 border-yellow-400 shadow transition">
+          Generate SK Terpilih
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabel Pilih PTK (Checkbox All) -->
+    <div class="mt-4">
+      <div class="text-xs font-extrabold uppercase text-blue-900 mb-2">Pilih PTK Penerima SK (Centang 1 atau Banyak)</div>
+      <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="sticky top-0 bg-slate-50">
+            <tr class="text-blue-950 font-extrabold uppercase border-b border-slate-200">
+              <th class="p-2.5 w-10 text-center"><input type="checkbox" id="cust-ptk-all" class="w-4 h-4 accent-blue-900"></th>
+              <th class="p-2.5">Nama PTK &amp; Sekolah</th>
+              <th class="p-2.5">NIK / NIY</th>
+              <th class="p-2.5">Tupoksi</th>
+            </tr>
+          </thead>
+          <tbody id="cust-ptk-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daftar SK Custom Sudah Terbit -->
+  <div class="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div id="cust-issued-title" class="font-extrabold text-sm text-blue-950">Daftar SK Terbit</div>
+      <div class="flex gap-2">
+        <button type="button" id="btn-exp-custom" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Export Excel</button>
+        <button type="button" id="btn-print-batch-custom" class="px-3.5 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-extrabold text-xs shadow-sm">Cetak Massal ↗</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="bg-blue-50/70 text-blue-950 font-extrabold uppercase border-b border-blue-100">
+            <th class="p-3">Nomor SK</th>
+            <th class="p-3">Nama PTK &amp; Sekolah</th>
+            <th class="p-3">Berlaku (TMT / TST)</th>
+            <th class="p-3">Keterangan / Jabatan</th>
+            <th class="p-3 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="cust-issued-tbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah / Edit Jenis SK Custom -->
+<div id="modal-custom-type" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+  <div class="fixed inset-0 bg-blue-950/60 backdrop-blur-[2px] modal-ct-close"></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border-t-4 border-yellow-400 z-10 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+      <h3 id="modal-ct-title" class="text-base font-extrabold text-blue-950">Tambah Jenis SK Custom</h3>
+      <button type="button" class="modal-ct-close text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+    </div>
+    <form id="form-custom-type" class="mt-4 space-y-3.5 text-xs">
+      <input type="hidden" name="id" id="ct-id" value="0">
+      <div>
+        <label class="block font-bold uppercase text-blue-950 mb-1">Nama Jenis SK (Tampil di Tab) *</label>
+        <input type="text" name="nama" id="ct-nama" required placeholder="Contoh: SK Mutasi / SK Wali Kelas / SK Pengangkatan GTY"
+               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+      </div>
+      <div>
+        <label class="block font-bold uppercase text-blue-950 mb-1">Judul SK — TENTANG (Tercetak di Dokumen SK) *</label>
+        <input type="text" name="judul_sk" id="ct-judul" required placeholder="Contoh: PENGANGKATAN WALI KELAS DAN TUGAS TAMBAHAN PTK"
+               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+      </div>
+      <div>
+        <label class="block font-bold uppercase text-blue-950 mb-1">Redaksi Diktum PERTAMA (Opsional)</label>
+        <textarea name="redaksi_pertama" id="ct-redaksi" rows="2" placeholder="Contoh: Menugaskan dan menetapkan Pendidik/Tenaga Kependidikan di bawah naungan Yayasan Wachid Hasyim Surabaya kepada:"
+                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+      </div>
+      <div>
+        <label class="block font-bold uppercase text-blue-950 mb-1">Format Nomor SK Default</label>
+        <input type="text" name="format_nomor_default" id="ct-fmt" placeholder="{NO}/SK-TGS/YWH/<?= date('Y') ?>"
+               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-xs">
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" name="pakai_tst" id="ct-tst" value="1" checked class="w-4 h-4 accent-blue-900 rounded">
+          <span class="font-bold text-blue-950">Gunakan Tanggal Selesai (TST)</span>
+        </label>
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <input type="checkbox" name="pakai_jabatan" id="ct-jab" value="1" class="w-4 h-4 accent-blue-900 rounded">
+          <span class="font-bold text-blue-950">Sertakan Pilihan Jabatan</span>
+        </label>
+      </div>
+      <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+        <button type="button" class="modal-ct-close px-4 py-2 rounded-xl bg-slate-100 text-slate-600 font-semibold">Batal</button>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-900 text-white font-bold border-b-4 border-yellow-400">Simpan Jenis SK</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Modal Penerbitan Single SK (untuk SK 0 Tahun, Aktif Kembali, Pensiun) -->
 <div id="modal-gen-single" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
   <div class="fixed inset-0 bg-blue-950/60 backdrop-blur-[2px] modal-sg-close"></div>
@@ -334,6 +489,7 @@ $role = Auth::role();
     <button type="button" data-sub="u_periodik" class="u-sk-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white shadow-sm transition">Periodik SK</button>
     <button type="button" data-sub="u_sk0" class="u-sk-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">SK 0 Tahun</button>
     <button type="button" data-sub="u_struktural" class="u-sk-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">SK Pejabat (Struktural)</button>
+    <button type="button" data-sub="u_lainnya" class="u-sk-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">SK Lainnya / Custom</button>
   </div>
   <select id="u-sk-periode" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white min-w-[230px]"></select>
 </div>
@@ -396,6 +552,24 @@ $role = Auth::role();
     </table>
   </div>
 </div>
+<div id="u-panel-lainnya" class="u-sk-panel hidden bg-white rounded-2xl border border-blue-100 shadow-sm overflow-hidden">
+  <div class="px-5 py-3.5 bg-blue-50/70 border-b border-blue-100 text-xs text-blue-950 font-semibold">
+    Daftar SK Custom &amp; SK Lainnya (Aktif Kembali, Pensiun, Perbaikan — bertanda air <strong>SPECIMEN</strong>).
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs sm:text-sm border-collapse">
+      <thead>
+        <tr class="bg-slate-50 text-blue-950 text-[11px] font-extrabold uppercase border-b border-slate-200">
+          <th class="p-3">Jenis SK &amp; Nomor</th>
+          <th class="p-3">Nama PTK</th>
+          <th class="p-3">Berlaku / Keterangan</th>
+          <th class="p-3 text-right">Dokumen</th>
+        </tr>
+      </thead>
+      <tbody id="u-lainnya-tbody" class="divide-y divide-slate-100"></tbody>
+    </table>
+  </div>
+</div>
 <?php endif; ?>
 
 <?php
@@ -404,11 +578,25 @@ $pageScript = "<script>window.__ROLE = {$roleJs};</script>\n" . <<<'HTML'
 <script>
 $(function () {
   const ROLE = window.__ROLE;
-  let INIT = { periodes: [], sekolah: [], kop: [], jabatan: [] };
+  let INIT = { periodes: [], sekolah: [], kop: [], jabatan: [], custom_types: [] };
   let periodikIssued = [];
   let akIssued = [];
   let penIssued = [];
+  let customIssued = [];
+  let activeCustomType = null;
   let strPtks = [];
+
+  function renderCustomTabs() {
+    if (ROLE !== 'admin') return;
+    const list = INIT.custom_types || [];
+    const html = list.map((ct, idx) => `
+      <button type="button" data-sub="custom" data-custom-id="${ct.id}"
+              class="sk-sub-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 text-blue-900 hover:bg-yellow-100 transition">
+        ${6 + idx}. ${Simptk.esc(ct.nama)}
+      </button>
+    `).join('');
+    $('#sk-custom-tabs-slot').html(html);
+  }
 
   function initData(cb) {
     Simptk.api('sk_tugas.php?action=init', { silent: true }).done(res => {
@@ -423,10 +611,16 @@ $(function () {
       if (ROLE === 'admin') {
         const sekOptsAll = ['<option value="0">-- Semua Sekolah --</option>']
           .concat((INIT.sekolah || []).map(s => `<option value="${s.id}">${Simptk.esc(s.nama_sekolah)}</option>`)).join('');
-        $('#per-sk-sekolah, #sk0-filter-sekolah').html(sekOptsAll);
+        $('#per-sk-sekolah, #sk0-filter-sekolah, #cust-filter-sekolah').html(sekOptsAll);
 
         const sekOptsReq = (INIT.sekolah || []).map(s => `<option value="${s.id}">${Simptk.esc(s.nama_sekolah)}</option>`).join('');
         $('#str-sekolah').html(sekOptsReq);
+
+        const jabOpts = ['<option value="0">-- Pilih Jabatan (Opsional) --</option>']
+          .concat((INIT.jabatan || []).map(j => `<option value="${j.id}">${Simptk.esc(j.nama)}</option>`)).join('');
+        $('#cust-jabatan').html(jabOpts);
+
+        renderCustomTabs();
       }
       if (typeof cb === 'function') cb();
     });
@@ -589,12 +783,63 @@ $(function () {
         });
     }
 
-    // Tab switching
+    // Load SK Custom Panel
+    function loadCustomSk(customId) {
+      if (!customId) return;
+      $('#cust-ptk-all').prop('checked', false);
+      Simptk.api('sk_tugas.php', {
+        data: { action: 'custom_sk_list', custom_type_id: customId, sekolah_id: $('#cust-filter-sekolah').val() || 0 },
+        loaderText: 'Memuat data SK Custom...'
+      }).done(res => {
+        const d = res.data || {};
+        const ct = d.type;
+        if (!ct) return;
+        activeCustomType = ct;
+        customIssued = d.issued || [];
+
+        $('#cust-title').text(ct.nama);
+        $('#cust-judul-desc').text('Tentang: ' + ct.judul_sk);
+        $('#cust-issued-title').text('Daftar ' + ct.nama + ' Sudah Terbit');
+        $('#cust-format').val(ct.format_nomor_default || ('{NO}/SK-' + ct.kode.toUpperCase().slice(0, 6) + '/YWH/' + new Date().getFullYear()));
+        $('#cust-awal').val(d.next_number || 1);
+        $('#cust-tst-wrap').toggleClass('hidden', Number(ct.pakai_tst) !== 1);
+        $('#cust-jab-wrap').toggleClass('hidden', Number(ct.pakai_jabatan) !== 1);
+
+        const ptks = d.ptks || [];
+        $('#cust-ptk-tbody').html(ptks.length ? ptks.map(p => `
+          <tr class="hover:bg-blue-50/40">
+            <td class="p-2.5 text-center"><input type="checkbox" class="cust-ptk-chk w-4 h-4 accent-blue-900" value="${p.id}"></td>
+            <td class="p-2.5"><div class="font-extrabold text-blue-950">${Simptk.esc(p.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(p.nama_sekolah)}</div></td>
+            <td class="p-2.5 font-mono text-[11px]">${Simptk.esc(p.nik)}<br><span class="text-blue-800">${Simptk.esc(p.niy || '-')}</span></td>
+            <td class="p-2.5">${Simptk.esc(p.tupoksi_nama || '-')}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada data PTK aktif pada filter sekolah ini.</td></tr>');
+
+        $('#cust-issued-tbody').html(customIssued.length ? customIssued.map(s => `
+          <tr class="hover:bg-blue-50/40">
+            <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(s.tmt_sk || '-')}${s.tst_sk ? ' s.d ' + Simptk.esc(s.tst_sk) : ''}</td>
+            <td class="p-3 text-slate-600">${s.jabatan_nama ? '<strong>' + Simptk.esc(s.jabatan_nama) + '</strong> • ' : ''}${Simptk.esc(s.keterangan || '-')}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
+          </tr>
+        `).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada SK terbit untuk jenis ini.</td></tr>');
+      });
+    }
+
+    // Tab switching (delegated agar mendukung tab Jenis SK Custom dinamis)
     let activeSub = 'periodik';
-    $('.sk-sub-tab').on('click', function () {
-      activeSub = $(this).data('sub');
+    let activeCustomId = 0;
+
+    function activateTabBtn($btn) {
       $('.sk-sub-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $btn.addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+    }
+
+    $('#sk-tabs-wrap').on('click', '.sk-sub-tab', function () {
+      activeSub = $(this).data('sub');
+      activeCustomId = Number($(this).data('custom-id') || 0);
+      activateTabBtn($(this));
       $('.sk-panel').addClass('hidden');
       $('#sub-' + activeSub).removeClass('hidden');
       if (activeSub === 'periodik') loadPeriodik();
@@ -602,7 +847,103 @@ $(function () {
       if (activeSub === 'aktif_kembali') loadAktifKembali();
       if (activeSub === 'pensiun') loadPensiun();
       if (activeSub === 'struktural') loadStruktural();
+      if (activeSub === 'custom') loadCustomSk(activeCustomId);
     });
+
+    $('#cust-filter-sekolah').on('change', () => { if (activeCustomId) loadCustomSk(activeCustomId); });
+    $('#cust-ptk-all').on('change', function () { $('.cust-ptk-chk').prop('checked', $(this).is(':checked')); });
+
+    // Modal Tambah / Edit Jenis SK Custom
+    function openCustomTypeModal(ct = null) {
+      $('#form-custom-type')[0].reset();
+      $('#ct-id').val(ct ? ct.id : 0);
+      $('#modal-ct-title').text(ct ? 'Edit Jenis SK Custom' : 'Tambah Jenis SK Custom Baru');
+      if (ct) {
+        $('#ct-nama').val(ct.nama || '');
+        $('#ct-judul').val(ct.judul_sk || '');
+        $('#ct-redaksi').val(ct.redaksi_pertama || '');
+        $('#ct-fmt').val(ct.format_nomor_default || '');
+        $('#ct-tst').prop('checked', Number(ct.pakai_tst) === 1);
+        $('#ct-jab').prop('checked', Number(ct.pakai_jabatan) === 1);
+      } else {
+        $('#ct-tst').prop('checked', true);
+        $('#ct-jab').prop('checked', false);
+      }
+      $('#modal-custom-type').removeClass('hidden').addClass('flex');
+    }
+
+    $('#btn-add-custom-sk-type').on('click', () => openCustomTypeModal(null));
+    $('#btn-edit-custom-type').on('click', () => { if (activeCustomType) openCustomTypeModal(activeCustomType); });
+    $('.modal-ct-close').on('click', () => $('#modal-custom-type').addClass('hidden').removeClass('flex'));
+
+    $('#form-custom-type').on('submit', function (e) {
+      e.preventDefault();
+      const payload = {
+        id: $('#ct-id').val(),
+        nama: $('#ct-nama').val(),
+        judul_sk: $('#ct-judul').val(),
+        redaksi_pertama: $('#ct-redaksi').val(),
+        format_nomor_default: $('#ct-fmt').val(),
+        pakai_tst: $('#ct-tst').is(':checked') ? 1 : 0,
+        pakai_jabatan: $('#ct-jab').is(':checked') ? 1 : 0
+      };
+      Simptk.api('sk_tugas.php?action=custom_type_save', { method: 'POST', data: payload, loaderText: 'Menyimpan Jenis SK...' })
+        .done(res => {
+          if (res.success) {
+            $('#modal-custom-type').addClass('hidden').removeClass('flex');
+            Simptk.toast(res.message, 'success');
+            const targetId = (res.data && res.data.id) ? Number(res.data.id) : activeCustomId;
+            initData(() => {
+              if (targetId > 0) {
+                const $tBtn = $('.sk-sub-tab[data-custom-id="' + targetId + '"]');
+                if ($tBtn.length) $tBtn.trigger('click');
+              }
+            });
+          }
+        });
+    });
+
+    $('#btn-del-custom-type').on('click', () => {
+      if (!activeCustomType) return;
+      Simptk.confirmDialog({
+        title: 'Hapus Jenis SK Custom?',
+        message: 'Hapus jenis SK <strong>' + Simptk.esc(activeCustomType.nama) + '</strong>? (Hanya bisa dihapus jika belum ada SK terbit).',
+        confirmText: 'Ya, Hapus', type: 'danger',
+        onConfirm: () => Simptk.api('sk_tugas.php?action=custom_type_delete', { method: 'POST', data: { id: activeCustomType.id } })
+          .done(res => {
+            if (res.success) {
+              Simptk.toast(res.message, 'success');
+              initData(() => $('.sk-sub-tab[data-sub="periodik"]').trigger('click'));
+            }
+          })
+      });
+    });
+
+    $('#btn-gen-custom').on('click', () => {
+      const ids = $('.cust-ptk-chk:checked').map(function () { return Number($(this).val()); }).get();
+      if (!ids.length) { Simptk.toast('Centang minimal satu PTK terlebih dahulu.', 'warning'); return; }
+      Simptk.api('sk_tugas.php?action=generate_custom', {
+        method: 'POST',
+        data: {
+          custom_type_id: activeCustomId,
+          ptk_ids: JSON.stringify(ids),
+          format_nomor: $('#cust-format').val(),
+          nomor_awal: $('#cust-awal').val(),
+          tmt_sk: $('#cust-tmt').val(),
+          tst_sk: $('#cust-tst').val(),
+          jabatan_id: $('#cust-jabatan').val(),
+          keterangan: $('#cust-ket').val(),
+          kop_surat_id: $('#cust-kop').val()
+        },
+        loaderText: 'Menerbitkan SK Custom...'
+      }).done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadCustomSk(activeCustomId); } });
+    });
+
+    $('#btn-print-batch-custom').on('click', () => {
+      if (!customIssued.length) { Simptk.toast('Belum ada SK terbit untuk dicetak massal.', 'warning'); return; }
+      window.open(Simptk.baseUrl + '/print.php?type=sk_batch&ids=' + customIssued.map(x => x.id).join(','), '_blank');
+    });
+    $('#btn-exp-custom').on('click', () => exportSimple(customIssued, 'rekap_sk_' + (activeCustomType ? activeCustomType.kode : 'custom') + '.xlsx'));
 
     $('#per-sk-periode, #per-sk-sekolah').on('change', loadPeriodik);
     $('#sk0-filter-sekolah').on('change', loadSk0);
@@ -743,6 +1084,7 @@ $(function () {
               if (activeSub === 'aktif_kembali') loadAktifKembali();
               if (activeSub === 'pensiun') loadPensiun();
               if (activeSub === 'struktural') loadStruktural();
+              if (activeSub === 'custom') loadCustomSk(activeCustomId);
             }
           })
       });
@@ -807,6 +1149,17 @@ $(function () {
               <td class="p-3 text-right"><a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK Pejabat (SPECIMEN) ↗</a></td>
             </tr>
           `).join('') : '<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada SK Pejabat Struktural terbit.</td></tr>');
+
+          // 4. SK Lainnya / Custom
+          const lain = d.lainnya || [];
+          $('#u-lainnya-tbody').html(lain.length ? lain.map(s => `
+            <tr>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 text-[10px] font-extrabold uppercase">${Simptk.esc(s.custom_nama || s.jenis_sk.replace(/_/g, ' '))}</span><div class="font-mono font-bold text-blue-950 mt-1">${Simptk.esc(s.nomor_sk)}</div></td>
+              <td class="p-3 font-bold">${Simptk.esc(s.nama_gelar)}</td>
+              <td class="p-3 text-xs"><div class="font-mono">${Simptk.esc(s.tmt_sk || '-')}${s.tst_sk ? ' s.d ' + Simptk.esc(s.tst_sk) : ''}</div><div class="text-slate-500">${Simptk.esc(s.keterangan || '-')}</div></td>
+              <td class="p-3 text-right"><a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK (SPECIMEN) ↗</a></td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" class="p-8 text-center text-slate-400">Belum ada SK Custom / SK Lainnya terbit.</td></tr>');
         });
     }
 

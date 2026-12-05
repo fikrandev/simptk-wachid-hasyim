@@ -68,6 +68,20 @@ CREATE TABLE IF NOT EXISTS `ref_bank` (
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `ref_jenis_sk` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `kode` VARCHAR(50) NOT NULL UNIQUE,
+  `nama` VARCHAR(120) NOT NULL UNIQUE,
+  `judul_sk` VARCHAR(220) NOT NULL,
+  `redaksi_pertama` TEXT NULL,
+  `format_nomor_default` VARCHAR(120) NULL,
+  `pakai_tst` TINYINT(1) NOT NULL DEFAULT 1,
+  `pakai_jabatan` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ----------------------------------------------------------------------------
 -- 2. KOP SURAT (PERIODE TAHUN AWAL - TAHUN AKHIR)
 -- ----------------------------------------------------------------------------
@@ -269,7 +283,8 @@ CREATE TABLE IF NOT EXISTS `registrasi_ptk` (
 
 CREATE TABLE IF NOT EXISTS `sk_tugas` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  `jenis_sk` ENUM('periodik','sk_0_tahun','aktif_kembali','pensiun','struktural','perbaikan') NOT NULL,
+  `jenis_sk` VARCHAR(50) NOT NULL,
+  `jenis_sk_custom_id` INT UNSIGNED NULL,
   `periode_id` INT UNSIGNED NULL,
   `kop_surat_id` INT UNSIGNED NULL,
   `sekolah_id` INT UNSIGNED NOT NULL,
