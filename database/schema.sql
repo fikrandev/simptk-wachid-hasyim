@@ -382,85 +382,19 @@ CREATE TABLE IF NOT EXISTS `app_settings` (
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ============================================================================
--- SEEDER DATA AWAL REFERENSI (SESUAI GUIDELINE HALAMAN 7 - 8)
+-- PENGATURAN AWAL & AKUN PENGGUNA (Password default: admin123)
+-- Seluruh data master & transaksi lainnya dikosongkan.
 -- ============================================================================
 
-INSERT IGNORE INTO `ref_pendidikan` (`nama`, `urutan`) VALUES
-  ('SMP', 1), ('SMA', 2), ('SMK', 3), ('DI', 4), ('DII', 5),
-  ('DIII', 6), ('DIV', 7), ('S1', 8), ('S2', 9), ('S3', 10);
-
-INSERT IGNORE INTO `ref_universitas` (`nama`) VALUES
-  ('Universitas Negeri Surabaya'),
-  ('Universitas Airlangga Surabaya');
-
-INSERT IGNORE INTO `ref_prodi` (`nama`) VALUES
-  ('Pendidikan Bahasa Indonesia');
-
-INSERT IGNORE INTO `ref_bidang_studi` (`nama`) VALUES
-  ('Pendidikan Agama Islam dan Budipekerti (PAIDB)'),
-  ('PKN'),
-  ('Bahasa Indonesia'),
-  ('Bahasa Inggris'),
-  ('Produktif DKV');
-
-INSERT IGNORE INTO `ref_status_kepegawaian` (`nama`, `kode`) VALUES
-  ('Guru Honor Sekolah (GTT)', 'GTT'),
-  ('Guru Tetap Yayasan (GTY)', 'GTY'),
-  ('Pegawai Honor Sekolah (PTT)', 'PTT'),
-  ('Pegawai Tetap Yayasan (PTY)', 'PTY');
-
-INSERT IGNORE INTO `ref_tupoksi` (`nama`, `is_guru`) VALUES
-  ('Guru Mata Pelajaran', 1),
-  ('Guru BK', 1),
-  ('Guru TIK', 1),
-  ('Tenaga Administrasi', 0),
-  ('Tenaga Kebersihan', 0),
-  ('Tenaga Keamanan', 0),
-  ('Tukang Taman', 0),
-  ('Driver', 0),
-  ('Pustakawan', 0),
-  ('IT-Support', 0);
-
-INSERT IGNORE INTO `ref_jabatan` (`nama`) VALUES
-  ('Kepala Sekolah'),
-  ('Wakil Kepala Sekolah'),
-  ('Kepala Urusan Kurikulum'),
-  ('Kepala Urusan Kesiswaan'),
-  ('Kepala Urusan Humas'),
-  ('Kepala Urusan Sarana dan Prasarana'),
-  ('Wakil Kepala Sekolah Kurikulum'),
-  ('Wakil Kepala Sekolah Kesiswaan'),
-  ('Wakil Kepala Sekolah Humas'),
-  ('Wakil Kepala Sekolah Sarana dan Prasarana'),
-  ('Bendahara Sekolah'),
-  ('Kepala Tata Usaha');
-
-INSERT IGNORE INTO `ref_bank` (`nama`, `kode_bank`) VALUES
-  ('Bank Jatim', '114'),
-  ('Bank Rakyat Indonesia (BRI)', '002'),
-  ('Bank Negara Indonesia (BNI)', '009'),
-  ('Bank Mandiri', '008'),
-  ('Bank Syariah Indonesia (BSI)', '451'),
-  ('Bank Central Asia (BCA)', '014');
-
--- ============================================================================
--- SEEDER DATA CONTOH SEKOLAH, PTK & AKUN DEMO (Password: admin123)
--- ============================================================================
-
-INSERT IGNORE INTO `sekolah` (`id`, `npsn`, `nss`, `nama_sekolah`, `akreditasi`, `tgl_berlaku_akreditasi`, `no_ijin_operasional`, `tgl_berlaku_ijin_operasional`, `alamat`, `no_telepon`, `is_submitted`) VALUES
-  (1, '20532201', '202056001001', 'SMA Wachid Hasyim 1 Surabaya', 'A', '2028-12-31', '421.3/1204/101.6.1/2023', '2028-07-01', 'Jl. Sidotopo Wetan Baru No. 37, Surabaya', '(031) 3761234', 0),
-  (2, '20532202', '322056002002', 'SMK Wachid Hasyim Surabaya', 'A', '2029-06-30', '421.5/2089/101.6.1/2024', '2029-06-30', 'Jl. Sidotopo Wetan Baru No. 37, Surabaya', '(031) 3765678', 0);
-
-INSERT IGNORE INTO `ptk` (`id`, `sekolah_id`, `nik`, `pegawai_id`, `niy`, `nama_ptk`, `gelar_depan`, `gelar_belakang`, `tempat_lahir`, `tanggal_lahir`, `pendidikan_id`, `universitas_id`, `prodi_id`, `status_kepegawaian_id`, `tupoksi_id`, `bidang_studi_id`, `tmt`, `tmt_gty_pty`, `tanggal_pensiun`, `alamat_kk`, `bank_id`, `no_rekening`, `no_hp_aktif`, `no_hp_wa`, `email_pribadi`, `status_ptk`) VALUES
-  (1, 1, '3578011508800001', '0001', '198008152015070001', 'Drs. Ahmad Fauzi', '', 'M.Pd.', 'Surabaya', '1980-08-15', 9, 1, 1, 2, 1, 3, '2015-07-01', '2017-07-01', '2040-08-15', 'Jl. Sidotopo Wetan No. 12, Surabaya', 1, '0012345678', '081234567890', '081234567890', 'kepsek@ywh-sby.sch.id', 'Aktif'),
-  (2, 1, '3578022005920002', '0002', '199205202021070002', 'Siti Nur Halimah', '', 'S.Pd.', 'Surabaya', '1992-05-20', 8, 2, 1, 2, 1, 4, '2021-07-01', '2023-07-01', '2052-05-20', 'Jl. Kenjeran No. 45, Surabaya', 1, '0019876543', '085612345678', '085612345678', 'siti.halimah@ywh-sby.sch.id', 'Aktif');
-
-UPDATE `sekolah` SET `kepala_sekolah_ptk_id` = 1 WHERE `id` = 1;
+INSERT IGNORE INTO `app_settings` (`key_name`, `key_value`) VALUES
+  ('app_name', 'SIMPTK'),
+  ('app_subtitle', 'Wachid Hasyim Surabaya'),
+  ('org_name', 'Yayasan Wachid Hasyim Surabaya'),
+  ('org_address', 'Jl. Sidotopo Wetan Baru No. 37, Surabaya — Jawa Timur'),
+  ('logo_path', ''),
+  ('favicon_path', '');
 
 INSERT IGNORE INTO `users` (`id`, `username`, `password_hash`, `role`, `nama_lengkap`, `ptk_id`, `sekolah_id`, `is_active`) VALUES
   (1, 'admin', '$2y$12$Ybsmg5vshSpN/ZTNBOXeme6cPHxDljm49ZqteMP0hKR9AKDSwDf7a', 'admin', 'Administrator Yayasan Wachid Hasyim', NULL, NULL, 1),
-  (2, 'kepsek', '$2y$12$Ybsmg5vshSpN/ZTNBOXeme6cPHxDljm49ZqteMP0hKR9AKDSwDf7a', 'kepala_sekolah', 'Drs. Ahmad Fauzi, M.Pd.', 1, 1, 1),
-  (3, 'ptk', '$2y$12$Ybsmg5vshSpN/ZTNBOXeme6cPHxDljm49ZqteMP0hKR9AKDSwDf7a', 'ptk', 'Siti Nur Halimah, S.Pd.', 2, 1, 1);
-
-INSERT IGNORE INTO `periode_registrasi` (`id`, `nama_periode`, `tanggal_mulai`, `tanggal_selesai`, `format_registrasi`, `is_active`, `created_by`) VALUES
-  (1, '01 Juli 2026 s.d 30 Juni 2027', '2026-07-01', '2027-06-30', 'Formulir Registrasi Ulang PTK Yayasan Wachid Hasyim Surabaya Tahun Pelajaran 2026/2027', 1, 1);
+  (2, 'kepsek', '$2y$12$Ybsmg5vshSpN/ZTNBOXeme6cPHxDljm49ZqteMP0hKR9AKDSwDf7a', 'kepala_sekolah', 'Kepala Sekolah', NULL, NULL, 1),
+  (3, 'ptk', '$2y$12$Ybsmg5vshSpN/ZTNBOXeme6cPHxDljm49ZqteMP0hKR9AKDSwDf7a', 'ptk', 'PTK', NULL, NULL, 1);
