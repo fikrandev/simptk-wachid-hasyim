@@ -321,43 +321,43 @@ $role = Auth::role();
 
 <?php
 $roleJs = json_encode($role);
-$pageScript = <<<HTML
+$pageScript = "<script>window.__ROLE = {$roleJs};</script>\n" . <<<'HTML'
 <script>
 $(function () {
-  const ROLE = {$roleJs};
+  const ROLE = window.__ROLE;
   let INIT = {};
   let tptkList = [];
   let dapodikList = [];
 
-  function fillSel(\$el, list, ph, key = 'nama') {
-    \$el.html(['<option value="">' + ph + '</option>'].concat((list || []).map(x => \`<option value="\${x.id}">\${Simptk.esc(x[key])}</option>\`)).join(''));
+  function fillSel($el, list, ph, key = 'nama') {
+    $el.html(['<option value="">' + ph + '</option>'].concat((list || []).map(x => `<option value="${x.id}">${Simptk.esc(x[key])}</option>`)).join(''));
   }
 
   function loadInit(cb) {
     Simptk.api('pengajuan.php?action=init', { silent: true }).done(res => {
       INIT = res.data || {};
       if (ROLE === 'admin') {
-        fillSel(\$('#pgj-admin-sekolah'), INIT.sekolah, '-- Semua Sekolah --', 'nama_sekolah');
-        \$('#pgj-admin-sekolah option:first').val('0');
+        fillSel($('#pgj-admin-sekolah'), INIT.sekolah, '-- Semua Sekolah --', 'nama_sekolah');
+        $('#pgj-admin-sekolah option:first').val('0');
         const kopOpts = ['<option value="0">-- Otomatis sesuai Tahun --</option>']
-          .concat((INIT.kop_surat || []).map(k => \`<option value="\${k.id}">\${Simptk.esc(k.nama_kop)} (\${k.tahun_awal}-\${k.tahun_akhir})</option>\`)).join('');
-        \$('#pbg-kop').html(kopOpts);
+          .concat((INIT.kop_surat || []).map(k => `<option value="${k.id}">${Simptk.esc(k.nama_kop)} (${k.tahun_awal}-${k.tahun_akhir})</option>`)).join('');
+        $('#pbg-kop').html(kopOpts);
       }
       if (ROLE === 'kepala_sekolah') {
-        fillSel(\$('#tp-pend'), INIT.pendidikan, '-- Pendidikan --');
-        fillSel(\$('#tp-univ'), INIT.universitas, '-- Universitas --');
-        fillSel(\$('#tp-prodi'), INIT.prodi, '-- Prodi --');
-        fillSel(\$('#tp-tup'), INIT.tupoksi, '-- Tupoksi --');
-        fillSel(\$('#tp-stpeg'), INIT.status_kepegawaian, '-- Status Pegawai --');
-        fillSel(\$('#tp-bank'), INIT.bank, '-- Bank --');
+        fillSel($('#tp-pend'), INIT.pendidikan, '-- Pendidikan --');
+        fillSel($('#tp-univ'), INIT.universitas, '-- Universitas --');
+        fillSel($('#tp-prodi'), INIT.prodi, '-- Prodi --');
+        fillSel($('#tp-tup'), INIT.tupoksi, '-- Tupoksi --');
+        fillSel($('#tp-stpeg'), INIT.status_kepegawaian, '-- Status Pegawai --');
+        fillSel($('#tp-bank'), INIT.bank, '-- Bank --');
         const pOpts = ['<option value="">-- Isi manual atau pilih PTK sekolah --</option>']
-          .concat((INIT.school_ptks || []).map(p => \`<option value="\${p.id}">\${Simptk.esc(p.nama_ptk)} (\${Simptk.esc(p.nik)})</option>\`)).join('');
-        \$('#dp-pick-ptk').html(pOpts);
+          .concat((INIT.school_ptks || []).map(p => `<option value="${p.id}">${Simptk.esc(p.nama_ptk)} (${Simptk.esc(p.nik)})</option>`)).join('');
+        $('#dp-pick-ptk').html(pOpts);
       }
       if (ROLE === 'ptk' || ROLE === 'kepala_sekolah') {
         const skOpts = ['<option value="">-- Pilih SK (opsional) --</option>']
-          .concat((INIT.my_sks || []).map(s => \`<option value="\${s.id}">\${Simptk.esc(s.nomor_sk)} (\${Simptk.esc(s.jenis_sk)})</option>\`)).join('');
-        \$('#pb-sk-asal').html(skOpts);
+          .concat((INIT.my_sks || []).map(s => `<option value="${s.id}">${Simptk.esc(s.nomor_sk)} (${Simptk.esc(s.jenis_sk)})</option>`)).join('');
+        $('#pb-sk-asal').html(skOpts);
       }
       if (typeof cb === 'function') cb();
     });
@@ -371,143 +371,143 @@ $(function () {
       selesai: 'bg-emerald-100 text-emerald-800', sk_terbit: 'bg-blue-900 text-yellow-300',
       ditolak: 'bg-red-100 text-red-700', rejected_kepsek: 'bg-red-100 text-red-700', rejected_admin: 'bg-red-100 text-red-700'
     };
-    return \`<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase \${map[st] || 'bg-slate-100'}">\${Simptk.esc(st.replace(/_/g, ' '))}</span>\`;
+    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${map[st] || 'bg-slate-100'}">${Simptk.esc(st.replace(/_/g, ' '))}</span>`;
   }
 
   // -------- LOADERS --------
   function loadTambahPtk() {
     if (ROLE === 'ptk') return;
-    Simptk.api('pengajuan.php', { data: { action: 'tambah_ptk_list', sekolah_id: \$('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat pengajuan Tambah PTK...' })
+    Simptk.api('pengajuan.php', { data: { action: 'tambah_ptk_list', sekolah_id: $('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat pengajuan Tambah PTK...' })
       .done(res => {
         tptkList = res.data || [];
-        \$('#tptk-tbody').html(tptkList.length ? tptkList.map(r => {
+        $('#tptk-tbody').html(tptkList.length ? tptkList.map(r => {
           const d = r.data_ptk || {};
           const canEdit = ROLE === 'kepala_sekolah' && (r.status === 'draft' || r.status === 'ditolak');
           const adminChk = ROLE === 'admin'
-            ? \`<td class="p-3 text-center">\${r.status === 'submitted' ? \`<input type="checkbox" class="tptk-chk w-4 h-4 accent-blue-900" value="\${r.id}">\` : '—'}</td>\`
+            ? `<td class="p-3 text-center">${r.status === 'submitted' ? `<input type="checkbox" class="tptk-chk w-4 h-4 accent-blue-900" value="${r.id}">` : '—'}</td>`
             : '';
 
           let aksi = '';
           if (canEdit) {
-            aksi = \`<button type="button" class="btn-tptk-edit px-3 py-1 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold" data-id="\${r.id}">Edit / Ajukan Ulang</button>\`;
+            aksi = `<button type="button" class="btn-tptk-edit px-3 py-1 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold" data-id="${r.id}">Edit / Ajukan Ulang</button>`;
           } else if (r.status === 'disetujui') {
             aksi = r.sk0_id
-              ? \`<a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${r.sk0_id}" target="_blank" class="px-3 py-1 rounded-lg bg-blue-900 text-yellow-300 font-bold">Lihat SK 0 Thn ↗</a>\`
-              : \`<a href="\${Simptk.baseUrl}/index.php?page=sk_tugas" class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">Cek di SK 0 Tahun →</a>\`;
+              ? `<a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${r.sk0_id}" target="_blank" class="px-3 py-1 rounded-lg bg-blue-900 text-yellow-300 font-bold">Lihat SK 0 Thn ↗</a>`
+              : `<a href="${Simptk.baseUrl}/index.php?page=sk_tugas" class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">Cek di SK 0 Tahun →</a>`;
           } else {
             aksi = '<span class="text-slate-400">Menunggu proses</span>';
           }
 
-          return \`
+          return `
             <tr class="hover:bg-blue-50/40">
-              \${adminChk}
-              <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(d.nama_ptk || '-')}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-              <td class="p-3 font-mono text-[11px]"><div>\${Simptk.esc(d.nik || '-')}</div><div class="text-slate-500">\${Simptk.esc(d.tempat_lahir || '-')}, \${Simptk.esc(d.tanggal_lahir || '-')} • \${Simptk.esc(d.no_hp_aktif || '-')}</div></td>
+              ${adminChk}
+              <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(d.nama_ptk || '-')}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+              <td class="p-3 font-mono text-[11px]"><div>${Simptk.esc(d.nik || '-')}</div><div class="text-slate-500">${Simptk.esc(d.tempat_lahir || '-')}, ${Simptk.esc(d.tanggal_lahir || '-')} • ${Simptk.esc(d.no_hp_aktif || '-')}</div></td>
               <td class="p-3 space-y-1">
-                \${r.surat_url ? \`<div><a href="\${Simptk.esc(r.surat_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Surat Pengajuan ↗</a></div>\` : '<span class="text-slate-400">Belum ada surat</span>'}
-                \${r.foto_url ? \`<div><a href="\${Simptk.esc(r.foto_url)}" target="_blank" class="text-blue-700 hover:underline">Lihat Foto ↗</a></div>\` : ''}
+                ${r.surat_url ? `<div><a href="${Simptk.esc(r.surat_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Surat Pengajuan ↗</a></div>` : '<span class="text-slate-400">Belum ada surat</span>'}
+                ${r.foto_url ? `<div><a href="${Simptk.esc(r.foto_url)}" target="_blank" class="text-blue-700 hover:underline">Lihat Foto ↗</a></div>` : ''}
               </td>
-              <td class="p-3">\${badgeSt(r.status)}\${r.catatan_admin ? '<div class="text-[10px] text-red-600 mt-1">' + Simptk.esc(r.catatan_admin) + '</div>' : ''}</td>
-              <td class="p-3 text-right">\${aksi}</td>
+              <td class="p-3">${badgeSt(r.status)}${r.catatan_admin ? '<div class="text-[10px] text-red-600 mt-1">' + Simptk.esc(r.catatan_admin) + '</div>' : ''}</td>
+              <td class="p-3 text-right">${aksi}</td>
             </tr>
-          \`;
+          `;
         }).join('') : '<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada pengajuan Tambah PTK.</td></tr>');
       });
   }
 
   function loadDapodik() {
     if (ROLE === 'ptk') return;
-    Simptk.api('pengajuan.php', { data: { action: 'dapodik_list', sekolah_id: \$('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat pengajuan DAPODIK...' })
+    Simptk.api('pengajuan.php', { data: { action: 'dapodik_list', sekolah_id: $('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat pengajuan DAPODIK...' })
       .done(res => {
         dapodikList = res.data || [];
-        \$('#dapodik-tbody').html(dapodikList.length ? dapodikList.map((r, i) => {
+        $('#dapodik-tbody').html(dapodikList.length ? dapodikList.map((r, i) => {
           const v = r.verval || {};
-          const aksi = ROLE === 'admin' ? \`
-            <select class="dp-admin-st px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-bold" data-id="\${r.id}">
+          const aksi = ROLE === 'admin' ? `
+            <select class="dp-admin-st px-2 py-1 rounded border border-slate-300 bg-white text-[11px] font-bold" data-id="${r.id}">
               <option value="">Ubah Status...</option>
               <option value="diproses">Diproses</option>
               <option value="selesai">Selesai (Masuk DAPODIK)</option>
               <option value="ditolak">Tolak</option>
             </select>
-          \` : ((r.status === 'draft' || r.status === 'ditolak')
-                ? \`<button type="button" class="btn-dp-edit px-2.5 py-1 rounded bg-yellow-100 text-blue-950 font-bold" data-id="\${r.id}">Edit</button>\`
+          ` : ((r.status === 'draft' || r.status === 'ditolak')
+                ? `<button type="button" class="btn-dp-edit px-2.5 py-1 rounded bg-yellow-100 text-blue-950 font-bold" data-id="${r.id}">Edit</button>`
                 : '<span class="text-slate-400">Terkirim</span>');
 
-          return \`
+          return `
             <tr class="hover:bg-blue-50/40">
-              <td class="p-2.5">\${i + 1}</td>
-              <td class="p-2.5 font-bold text-blue-950">\${Simptk.esc(r.nama_sekolah)}</td>
-              <td class="p-2.5 font-mono">\${Simptk.esc(v.nik || '-')}</td>
-              <td class="p-2.5 font-bold">\${Simptk.esc(v.nama_ptk || '-')}</td>
-              <td class="p-2.5">\${Simptk.esc(v.jenis_kelamin || '-')}</td>
-              <td class="p-2.5">\${Simptk.esc((v.tempat_lahir || '-') + ', ' + (v.tanggal_lahir || '-'))}</td>
-              <td class="p-2.5">\${Simptk.esc(v.nama_ibu_kandung || '-')}</td>
-              <td class="p-2.5">\${Simptk.esc(v.agama || '-')}</td>
-              <td class="p-2.5">\${Simptk.esc([v.alamat_jalan, v.rt_rw, v.desa_kelurahan, v.kecamatan, v.kabupaten_kota].filter(Boolean).join(', ') || '-')}</td>
-              <td class="p-2.5">\${Simptk.esc((v.no_hp || '-') + ' / ' + (v.email || '-'))}</td>
-              <td class="p-2.5">\${Simptk.esc((v.jenis_ptk || '-') + ' / ' + (v.status_kepegawaian || '-'))}</td>
-              <td class="p-2.5">\${Simptk.esc((v.sk_pengangkatan || '-') + ' (' + (v.tmt_pengangkatan || '-') + ')')}</td>
+              <td class="p-2.5">${i + 1}</td>
+              <td class="p-2.5 font-bold text-blue-950">${Simptk.esc(r.nama_sekolah)}</td>
+              <td class="p-2.5 font-mono">${Simptk.esc(v.nik || '-')}</td>
+              <td class="p-2.5 font-bold">${Simptk.esc(v.nama_ptk || '-')}</td>
+              <td class="p-2.5">${Simptk.esc(v.jenis_kelamin || '-')}</td>
+              <td class="p-2.5">${Simptk.esc((v.tempat_lahir || '-') + ', ' + (v.tanggal_lahir || '-'))}</td>
+              <td class="p-2.5">${Simptk.esc(v.nama_ibu_kandung || '-')}</td>
+              <td class="p-2.5">${Simptk.esc(v.agama || '-')}</td>
+              <td class="p-2.5">${Simptk.esc([v.alamat_jalan, v.rt_rw, v.desa_kelurahan, v.kecamatan, v.kabupaten_kota].filter(Boolean).join(', ') || '-')}</td>
+              <td class="p-2.5">${Simptk.esc((v.no_hp || '-') + ' / ' + (v.email || '-'))}</td>
+              <td class="p-2.5">${Simptk.esc((v.jenis_ptk || '-') + ' / ' + (v.status_kepegawaian || '-'))}</td>
+              <td class="p-2.5">${Simptk.esc((v.sk_pengangkatan || '-') + ' (' + (v.tmt_pengangkatan || '-') + ')')}</td>
               <td class="p-2.5 space-x-2">
-                \${r.surat_url ? \`<a href="\${Simptk.esc(r.surat_url)}" target="_blank" class="text-blue-700 font-bold underline">Surat ↗</a>\` : '-'}
-                \${r.skpbm_url ? \`<a href="\${Simptk.esc(r.skpbm_url)}" target="_blank" class="text-emerald-700 font-bold underline">SKPBM ↗</a>\` : ''}
+                ${r.surat_url ? `<a href="${Simptk.esc(r.surat_url)}" target="_blank" class="text-blue-700 font-bold underline">Surat ↗</a>` : '-'}
+                ${r.skpbm_url ? `<a href="${Simptk.esc(r.skpbm_url)}" target="_blank" class="text-emerald-700 font-bold underline">SKPBM ↗</a>` : ''}
               </td>
-              <td class="p-2.5">\${badgeSt(r.status)}</td>
-              <td class="p-2.5 text-right">\${aksi}</td>
+              <td class="p-2.5">${badgeSt(r.status)}</td>
+              <td class="p-2.5 text-right">${aksi}</td>
             </tr>
-          \`;
+          `;
         }).join('') : '<tr><td colspan="15" class="p-8 text-center text-slate-400">Belum ada pengajuan Tambah PTK ke DAPODIK.</td></tr>');
       });
   }
 
   function loadPerbaikan() {
-    Simptk.api('pengajuan.php', { data: { action: 'perbaikan_list', sekolah_id: \$('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat Perbaikan SK...' })
+    Simptk.api('pengajuan.php', { data: { action: 'perbaikan_list', sekolah_id: $('#pgj-admin-sekolah').val() || 0 }, loaderText: 'Memuat Perbaikan SK...' })
       .done(res => {
         const items = res.data || [];
-        \$('#perbaikan-tbody').html(items.length ? items.map(r => {
+        $('#perbaikan-tbody').html(items.length ? items.map(r => {
           let aksi = '';
           if (ROLE === 'kepala_sekolah' && r.status === 'submitted_ptk') {
-            aksi = \`
-              <button type="button" class="btn-pb-ks px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold" data-id="\${r.id}" data-dec="approved_kepsek">Approve</button>
-              <button type="button" class="btn-pb-ks px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold" data-id="\${r.id}" data-dec="rejected_kepsek">Tolak</button>
-            \`;
+            aksi = `
+              <button type="button" class="btn-pb-ks px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold" data-id="${r.id}" data-dec="approved_kepsek">Approve</button>
+              <button type="button" class="btn-pb-ks px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold" data-id="${r.id}" data-dec="rejected_kepsek">Tolak</button>
+            `;
           } else if (ROLE === 'admin' && r.status === 'approved_kepsek') {
-            aksi = \`
-              <button type="button" class="btn-pb-gen px-3 py-1 rounded-lg bg-blue-900 text-yellow-300 font-bold" data-id="\${r.id}" data-nama="\${Simptk.esc(r.nama_gelar)}" data-als="\${Simptk.esc(r.alasan_perbaikan)}">Generate SK</button>
-              <button type="button" class="btn-pb-rej px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-bold" data-id="\${r.id}">Tolak</button>
-            \`;
+            aksi = `
+              <button type="button" class="btn-pb-gen px-3 py-1 rounded-lg bg-blue-900 text-yellow-300 font-bold" data-id="${r.id}" data-nama="${Simptk.esc(r.nama_gelar)}" data-als="${Simptk.esc(r.alasan_perbaikan)}">Generate SK</button>
+              <button type="button" class="btn-pb-rej px-2.5 py-1 rounded-lg bg-red-50 text-red-700 font-bold" data-id="${r.id}">Tolak</button>
+            `;
           } else if (r.sk_baru_id) {
-            aksi = \`<a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${r.sk_baru_id}" target="_blank" class="px-3 py-1 rounded-lg bg-yellow-400 text-blue-950 font-extrabold">\${ROLE === 'admin' ? 'Cetak SK Resmi ↗' : 'Lihat SK Baru (SPECIMEN) ↗'}</a>\`;
+            aksi = `<a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${r.sk_baru_id}" target="_blank" class="px-3 py-1 rounded-lg bg-yellow-400 text-blue-950 font-extrabold">${ROLE === 'admin' ? 'Cetak SK Resmi ↗' : 'Lihat SK Baru (SPECIMEN) ↗'}</a>`;
           } else {
             aksi = '<span class="text-slate-400">—</span>';
           }
 
-          return \`
+          return `
             <tr class="hover:bg-blue-50/40">
-              <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-              <td class="p-3">\${Simptk.esc(r.alasan_perbaikan)}\${r.sk_asal_nomor ? '<div class="text-[10px] font-mono text-slate-500">SK Asal: ' + Simptk.esc(r.sk_asal_nomor) + '</div>' : ''}</td>
-              <td class="p-3">\${r.file_sk_salah_url ? \`<a href="\${Simptk.esc(r.file_sk_salah_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat SK Salah ↗</a>\` : '-'}</td>
-              <td class="p-3">\${badgeSt(r.status)}\${r.sk_baru_nomor ? '<div class="text-[10px] font-mono font-bold text-blue-900 mt-1">' + Simptk.esc(r.sk_baru_nomor) + '</div>' : ''}</td>
-              <td class="p-3 text-right whitespace-nowrap space-x-1">\${aksi}</td>
+              <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+              <td class="p-3">${Simptk.esc(r.alasan_perbaikan)}${r.sk_asal_nomor ? '<div class="text-[10px] font-mono text-slate-500">SK Asal: ' + Simptk.esc(r.sk_asal_nomor) + '</div>' : ''}</td>
+              <td class="p-3">${r.file_sk_salah_url ? `<a href="${Simptk.esc(r.file_sk_salah_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat SK Salah ↗</a>` : '-'}</td>
+              <td class="p-3">${badgeSt(r.status)}${r.sk_baru_nomor ? '<div class="text-[10px] font-mono font-bold text-blue-900 mt-1">' + Simptk.esc(r.sk_baru_nomor) + '</div>' : ''}</td>
+              <td class="p-3 text-right whitespace-nowrap space-x-1">${aksi}</td>
             </tr>
-          \`;
+          `;
         }).join('') : '<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada pengajuan Perbaikan SK.</td></tr>');
       });
   }
 
   // Tab switch
   let activeSub = ROLE === 'ptk' ? 'perbaikan' : 'tambah_ptk';
-  \$('.pgj-tab').on('click', function () {
-    activeSub = \$(this).data('sub');
-    \$('.pgj-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-    \$(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-    \$('.pgj-panel').addClass('hidden');
-    \$('#pgj-sub-' + activeSub).removeClass('hidden');
+  $('.pgj-tab').on('click', function () {
+    activeSub = $(this).data('sub');
+    $('.pgj-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+    $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+    $('.pgj-panel').addClass('hidden');
+    $('#pgj-sub-' + activeSub).removeClass('hidden');
     if (activeSub === 'tambah_ptk') loadTambahPtk();
     if (activeSub === 'dapodik') loadDapodik();
     if (activeSub === 'perbaikan') loadPerbaikan();
   });
 
-  \$('#pgj-admin-sekolah').on('change', () => {
+  $('#pgj-admin-sekolah').on('change', () => {
     if (activeSub === 'tambah_ptk') loadTambahPtk();
     if (activeSub === 'dapodik') loadDapodik();
     if (activeSub === 'perbaikan') loadPerbaikan();
@@ -515,77 +515,77 @@ $(function () {
 
   // -------- KEPSEK HANDLERS --------
   if (ROLE === 'kepala_sekolah') {
-    \$('#btn-add-tptk').on('click', () => {
-      \$('#form-tptk')[0].reset();
-      \$('#tp-id').val(0);
-      \$('#modal-tptk-title').text('Form Pengajuan Tambah PTK Baru');
-      \$('#modal-tptk').removeClass('hidden').addClass('flex');
+    $('#btn-add-tptk').on('click', () => {
+      $('#form-tptk')[0].reset();
+      $('#tp-id').val(0);
+      $('#modal-tptk-title').text('Form Pengajuan Tambah PTK Baru');
+      $('#modal-tptk').removeClass('hidden').addClass('flex');
     });
-    \$('.modal-tptk-close').on('click', () => \$('#modal-tptk').addClass('hidden').removeClass('flex'));
+    $('.modal-tptk-close').on('click', () => $('#modal-tptk').addClass('hidden').removeClass('flex'));
 
-    \$('#tptk-tbody').on('click', '.btn-tptk-edit', function () {
-      const r = tptkList.find(x => Number(x.id) === Number(\$(this).data('id')));
+    $('#tptk-tbody').on('click', '.btn-tptk-edit', function () {
+      const r = tptkList.find(x => Number(x.id) === Number($(this).data('id')));
       if (!r) return;
       const d = r.data_ptk || {};
-      \$('#form-tptk')[0].reset();
-      \$('#tp-id').val(r.id);
-      \$('#tp-nik').val(d.nik || ''); \$('#tp-nama').val(d.nama_ptk || '');
-      \$('#tp-tmp').val(d.tempat_lahir || ''); \$('#tp-tgl').val(d.tanggal_lahir || '');
-      \$('#tp-tmt').val(d.tmt || ''); \$('#tp-pend').val(d.pendidikan_id || '');
-      \$('#tp-univ').val(d.universitas_id || ''); \$('#tp-prodi').val(d.prodi_id || '');
-      \$('#tp-tup').val(d.tupoksi_id || ''); \$('#tp-stpeg').val(d.status_kepegawaian_id || '');
-      \$('#tp-bank').val(d.bank_id || ''); \$('#tp-rek').val(d.no_rekening || '');
-      \$('#tp-hpa').val(d.no_hp_aktif || ''); \$('#tp-hpw').val(d.no_hp_wa || '');
-      \$('#tp-akk').val(d.alamat_kk || ''); \$('#tp-adom').val(d.alamat_domisili || '');
-      \$('#modal-tptk-title').text('Edit / Perbaiki Pengajuan Tambah PTK');
-      \$('#modal-tptk').removeClass('hidden').addClass('flex');
+      $('#form-tptk')[0].reset();
+      $('#tp-id').val(r.id);
+      $('#tp-nik').val(d.nik || ''); $('#tp-nama').val(d.nama_ptk || '');
+      $('#tp-tmp').val(d.tempat_lahir || ''); $('#tp-tgl').val(d.tanggal_lahir || '');
+      $('#tp-tmt').val(d.tmt || ''); $('#tp-pend').val(d.pendidikan_id || '');
+      $('#tp-univ').val(d.universitas_id || ''); $('#tp-prodi').val(d.prodi_id || '');
+      $('#tp-tup').val(d.tupoksi_id || ''); $('#tp-stpeg').val(d.status_kepegawaian_id || '');
+      $('#tp-bank').val(d.bank_id || ''); $('#tp-rek').val(d.no_rekening || '');
+      $('#tp-hpa').val(d.no_hp_aktif || ''); $('#tp-hpw').val(d.no_hp_wa || '');
+      $('#tp-akk').val(d.alamat_kk || ''); $('#tp-adom').val(d.alamat_domisili || '');
+      $('#modal-tptk-title').text('Edit / Perbaiki Pengajuan Tambah PTK');
+      $('#modal-tptk').removeClass('hidden').addClass('flex');
     });
 
     function saveTambahPtk(doSubmit) {
-      \$('#tp-do-submit').val(doSubmit ? 1 : 0);
-      Simptk.api('pengajuan.php?action=tambah_ptk_save', { method: 'POST', data: new FormData(\$('#form-tptk')[0]), loaderText: 'Menyimpan pengajuan...' })
-        .done(res => { if (res.success) { \$('#modal-tptk').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadTambahPtk(); } });
+      $('#tp-do-submit').val(doSubmit ? 1 : 0);
+      Simptk.api('pengajuan.php?action=tambah_ptk_save', { method: 'POST', data: new FormData($('#form-tptk')[0]), loaderText: 'Menyimpan pengajuan...' })
+        .done(res => { if (res.success) { $('#modal-tptk').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadTambahPtk(); } });
     }
-    \$('#btn-tp-save').on('click', () => saveTambahPtk(false));
-    \$('#btn-tp-submit').on('click', () => saveTambahPtk(true));
+    $('#btn-tp-save').on('click', () => saveTambahPtk(false));
+    $('#btn-tp-submit').on('click', () => saveTambahPtk(true));
 
     // DAPODIK
-    \$('#btn-add-dapodik').on('click', () => { \$('#form-dapodik')[0].reset(); \$('#dp-id').val(0); \$('#modal-dapodik').removeClass('hidden').addClass('flex'); });
-    \$('.modal-dp-close').on('click', () => \$('#modal-dapodik').addClass('hidden').removeClass('flex'));
-    \$('#dp-pick-ptk').on('change', function () {
-      const p = (INIT.school_ptks || []).find(x => Number(x.id) === Number(\$(this).val()));
+    $('#btn-add-dapodik').on('click', () => { $('#form-dapodik')[0].reset(); $('#dp-id').val(0); $('#modal-dapodik').removeClass('hidden').addClass('flex'); });
+    $('.modal-dp-close').on('click', () => $('#modal-dapodik').addClass('hidden').removeClass('flex'));
+    $('#dp-pick-ptk').on('change', function () {
+      const p = (INIT.school_ptks || []).find(x => Number(x.id) === Number($(this).val()));
       if (!p) return;
-      \$('#dp-nik').val(p.nik || ''); \$('#dp-nama').val(p.nama_ptk || '');
-      \$('#dp-tmp').val(p.tempat_lahir || ''); \$('#dp-tgl').val(p.tanggal_lahir || '');
-      \$('#dp-alamat').val(p.alamat_kk || ''); \$('#dp-hp').val(p.no_hp_aktif || '');
-      \$('#dp-email').val(p.email_pribadi || ''); \$('#dp-tmt').val(p.tmt || '');
+      $('#dp-nik').val(p.nik || ''); $('#dp-nama').val(p.nama_ptk || '');
+      $('#dp-tmp').val(p.tempat_lahir || ''); $('#dp-tgl').val(p.tanggal_lahir || '');
+      $('#dp-alamat').val(p.alamat_kk || ''); $('#dp-hp').val(p.no_hp_aktif || '');
+      $('#dp-email').val(p.email_pribadi || ''); $('#dp-tmt').val(p.tmt || '');
     });
-    \$('#dp-skpbm-file').on('change', function (e) {
+    $('#dp-skpbm-file').on('change', function (e) {
       if (e.target.files[0] && e.target.files[0].size > 1024 * 1024) {
         Simptk.toast('Ukuran file SKPBM melebihi batas maksimal 1 MB! Silakan compress terlebih dahulu.', 'error');
-        \$(this).val('');
+        $(this).val('');
       }
     });
     function saveDapodik(doSubmit) {
-      \$('#dp-do-submit').val(doSubmit ? 1 : 0);
-      Simptk.api('pengajuan.php?action=dapodik_save', { method: 'POST', data: new FormData(\$('#form-dapodik')[0]), loaderText: 'Mengirim pengajuan DAPODIK...' })
-        .done(res => { if (res.success) { \$('#modal-dapodik').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadDapodik(); } });
+      $('#dp-do-submit').val(doSubmit ? 1 : 0);
+      Simptk.api('pengajuan.php?action=dapodik_save', { method: 'POST', data: new FormData($('#form-dapodik')[0]), loaderText: 'Mengirim pengajuan DAPODIK...' })
+        .done(res => { if (res.success) { $('#modal-dapodik').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadDapodik(); } });
     }
-    \$('#btn-dp-save').on('click', () => saveDapodik(false));
-    \$('#btn-dp-submit').on('click', () => saveDapodik(true));
-    \$('#dapodik-tbody').on('click', '.btn-dp-edit', function () {
-      const r = dapodikList.find(x => Number(x.id) === Number(\$(this).data('id')));
+    $('#btn-dp-save').on('click', () => saveDapodik(false));
+    $('#btn-dp-submit').on('click', () => saveDapodik(true));
+    $('#dapodik-tbody').on('click', '.btn-dp-edit', function () {
+      const r = dapodikList.find(x => Number(x.id) === Number($(this).data('id')));
       if (!r) return;
       const v = r.verval || {};
-      \$('#form-dapodik')[0].reset();
-      \$('#dp-id').val(r.id);
-      Object.keys(v).forEach(k => \$('#form-dapodik [name="' + k + '"]').val(v[k]));
-      \$('#modal-dapodik').removeClass('hidden').addClass('flex');
+      $('#form-dapodik')[0].reset();
+      $('#dp-id').val(r.id);
+      Object.keys(v).forEach(k => $('#form-dapodik [name="' + k + '"]').val(v[k]));
+      $('#modal-dapodik').removeClass('hidden').addClass('flex');
     });
 
     // Kepsek Approve Perbaikan SK
-    \$('#perbaikan-tbody').on('click', '.btn-pb-ks', function () {
-      const id = \$(this).data('id'), dec = \$(this).data('dec');
+    $('#perbaikan-tbody').on('click', '.btn-pb-ks', function () {
+      const id = $(this).data('id'), dec = $(this).data('dec');
       Simptk.api('pengajuan.php?action=perbaikan_kepsek_approve', { method: 'POST', data: { id, decision: dec } })
         .done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadPerbaikan(); } });
     });
@@ -593,13 +593,13 @@ $(function () {
 
   // -------- PTK & KEPSEK: SUBMIT PERBAIKAN SK --------
   if (ROLE === 'ptk' || ROLE === 'kepala_sekolah') {
-    \$('#pb-file').on('change', function (e) {
+    $('#pb-file').on('change', function (e) {
       if (e.target.files[0] && e.target.files[0].size > 1024 * 1024) {
         Simptk.toast('Ukuran file SK salah melebihi batas maksimal 1 MB!', 'error');
-        \$(this).val('');
+        $(this).val('');
       }
     });
-    \$('#form-perbaikan-sk').on('submit', function (e) {
+    $('#form-perbaikan-sk').on('submit', function (e) {
       e.preventDefault();
       Simptk.api('pengajuan.php?action=perbaikan_submit', { method: 'POST', data: new FormData(this), loaderText: 'Mengirim permohonan perbaikan SK...' })
         .done(res => { if (res.success) { this.reset(); Simptk.toast(res.message, 'success'); loadPerbaikan(); } });
@@ -608,25 +608,25 @@ $(function () {
 
   // -------- ADMIN HANDLERS --------
   if (ROLE === 'admin') {
-    \$('#tptk-chk-all').on('change', function () { \$('.tptk-chk').prop('checked', \$(this).is(':checked')); });
+    $('#tptk-chk-all').on('change', function () { $('.tptk-chk').prop('checked', $(this).is(':checked')); });
     function runTptkDecision(dec) {
-      const ids = \$('.tptk-chk:checked').map(function () { return Number(\$(this).val()); }).get();
+      const ids = $('.tptk-chk:checked').map(function () { return Number($(this).val()); }).get();
       if (!ids.length) { Simptk.toast('Centang minimal satu pengajuan.', 'warning'); return; }
       Simptk.api('pengajuan.php?action=tambah_ptk_approve', {
-        method: 'POST', data: { ids: JSON.stringify(ids), decision: dec, catatan_admin: \$('#tptk-admin-note').val() }
+        method: 'POST', data: { ids: JSON.stringify(ids), decision: dec, catatan_admin: $('#tptk-admin-note').val() }
       }).done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadTambahPtk(); } });
     }
-    \$('#btn-tptk-approve').on('click', () => runTptkDecision('disetujui'));
-    \$('#btn-tptk-reject').on('click', () => runTptkDecision('ditolak'));
+    $('#btn-tptk-approve').on('click', () => runTptkDecision('disetujui'));
+    $('#btn-tptk-reject').on('click', () => runTptkDecision('ditolak'));
 
-    \$('#dapodik-tbody').on('change', '.dp-admin-st', function () {
-      const st = \$(this).val(), id = \$(this).data('id');
+    $('#dapodik-tbody').on('change', '.dp-admin-st', function () {
+      const st = $(this).val(), id = $(this).data('id');
       if (!st) return;
       Simptk.api('pengajuan.php?action=dapodik_status', { method: 'POST', data: { id, status: st } })
         .done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadDapodik(); } });
     });
 
-    \$('#btn-exp-dapodik').on('click', () => {
+    $('#btn-exp-dapodik').on('click', () => {
       if (!dapodikList.length) { Simptk.toast('Belum ada data DAPODIK.', 'warning'); return; }
       const rows = dapodikList.map((r, i) => Object.assign({ No: i + 1, Sekolah: r.nama_sekolah, NPSN: r.npsn, Status: r.status }, r.verval || {}));
       const wb = XLSX.utils.book_new();
@@ -634,19 +634,19 @@ $(function () {
       XLSX.writeFile(wb, 'pengajuan_verval_dapodik.xlsx');
     });
 
-    \$('#perbaikan-tbody').on('click', '.btn-pb-gen', function () {
-      \$('#pbg-id').val(\$(this).data('id'));
-      \$('#pbg-info').html('PTK: ' + Simptk.esc(\$(this).data('nama')) + '<br><span class="font-normal">Alasan: ' + Simptk.esc(\$(this).data('als')) + '</span>');
-      \$('#modal-pb-gen').removeClass('hidden').addClass('flex');
+    $('#perbaikan-tbody').on('click', '.btn-pb-gen', function () {
+      $('#pbg-id').val($(this).data('id'));
+      $('#pbg-info').html('PTK: ' + Simptk.esc($(this).data('nama')) + '<br><span class="font-normal">Alasan: ' + Simptk.esc($(this).data('als')) + '</span>');
+      $('#modal-pb-gen').removeClass('hidden').addClass('flex');
     });
-    \$('.modal-pb-close').on('click', () => \$('#modal-pb-gen').addClass('hidden').removeClass('flex'));
-    \$('#form-pb-gen').on('submit', function (e) {
+    $('.modal-pb-close').on('click', () => $('#modal-pb-gen').addClass('hidden').removeClass('flex'));
+    $('#form-pb-gen').on('submit', function (e) {
       e.preventDefault();
-      Simptk.api('pengajuan.php?action=perbaikan_admin_generate', { method: 'POST', data: \$(this).serialize(), loaderText: 'Menerbitkan SK Perbaikan...' })
-        .done(res => { if (res.success) { \$('#modal-pb-gen').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadPerbaikan(); } });
+      Simptk.api('pengajuan.php?action=perbaikan_admin_generate', { method: 'POST', data: $(this).serialize(), loaderText: 'Menerbitkan SK Perbaikan...' })
+        .done(res => { if (res.success) { $('#modal-pb-gen').addClass('hidden').removeClass('flex'); Simptk.toast(res.message, 'success'); loadPerbaikan(); } });
     });
-    \$('#perbaikan-tbody').on('click', '.btn-pb-rej', function () {
-      Simptk.api('pengajuan.php?action=perbaikan_admin_reject', { method: 'POST', data: { id: \$(this).data('id') } })
+    $('#perbaikan-tbody').on('click', '.btn-pb-rej', function () {
+      Simptk.api('pengajuan.php?action=perbaikan_admin_reject', { method: 'POST', data: { id: $(this).data('id') } })
         .done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadPerbaikan(); } });
     });
   }

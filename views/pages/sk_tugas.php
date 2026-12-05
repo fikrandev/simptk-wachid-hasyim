@@ -400,10 +400,10 @@ $role = Auth::role();
 
 <?php
 $roleJs = json_encode($role);
-$pageScript = <<<HTML
+$pageScript = "<script>window.__ROLE = {$roleJs};</script>\n" . <<<'HTML'
 <script>
 $(function () {
-  const ROLE = {$roleJs};
+  const ROLE = window.__ROLE;
   let INIT = { periodes: [], sekolah: [], kop: [], jabatan: [] };
   let periodikIssued = [];
   let akIssued = [];
@@ -413,92 +413,92 @@ $(function () {
   function initData(cb) {
     Simptk.api('sk_tugas.php?action=init', { silent: true }).done(res => {
       INIT = res.data || INIT;
-      const perOpts = (INIT.periodes || []).map(p => \`<option value="\${p.id}">\${Simptk.esc(p.nama_periode)}\${Number(p.is_active) === 1 ? ' (AKTIF)' : ''}</option>\`).join('');
-      \$('#per-sk-periode, #u-sk-periode').html(perOpts || '<option value="0">Belum ada periode</option>');
+      const perOpts = (INIT.periodes || []).map(p => `<option value="${p.id}">${Simptk.esc(p.nama_periode)}${Number(p.is_active) === 1 ? ' (AKTIF)' : ''}</option>`).join('');
+      $('#per-sk-periode, #u-sk-periode').html(perOpts || '<option value="0">Belum ada periode</option>');
 
       const kopOpts = ['<option value="0">-- Otomatis Kop Aktif --</option>']
-        .concat((INIT.kop || []).map(k => \`<option value="\${k.id}">\${Simptk.esc(k.nama_kop)} (\${k.tahun_awal}-\${k.tahun_akhir})</option>\`)).join('');
-      \$('.sk-kop-select').html(kopOpts);
+        .concat((INIT.kop || []).map(k => `<option value="${k.id}">${Simptk.esc(k.nama_kop)} (${k.tahun_awal}-${k.tahun_akhir})</option>`)).join('');
+      $('.sk-kop-select').html(kopOpts);
 
       if (ROLE === 'admin') {
         const sekOptsAll = ['<option value="0">-- Semua Sekolah --</option>']
-          .concat((INIT.sekolah || []).map(s => \`<option value="\${s.id}">\${Simptk.esc(s.nama_sekolah)}</option>\`)).join('');
-        \$('#per-sk-sekolah, #sk0-filter-sekolah').html(sekOptsAll);
+          .concat((INIT.sekolah || []).map(s => `<option value="${s.id}">${Simptk.esc(s.nama_sekolah)}</option>`)).join('');
+        $('#per-sk-sekolah, #sk0-filter-sekolah').html(sekOptsAll);
 
-        const sekOptsReq = (INIT.sekolah || []).map(s => \`<option value="\${s.id}">\${Simptk.esc(s.nama_sekolah)}</option>\`).join('');
-        \$('#str-sekolah').html(sekOptsReq);
+        const sekOptsReq = (INIT.sekolah || []).map(s => `<option value="${s.id}">${Simptk.esc(s.nama_sekolah)}</option>`).join('');
+        $('#str-sekolah').html(sekOptsReq);
       }
       if (typeof cb === 'function') cb();
     });
   }
 
   function skPrintButtons(skId) {
-    return \`
-      <a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${skId}" target="_blank" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-950 text-white font-bold text-[11px]">Cetak Resmi</a>
-      <a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${skId}&mode=specimen" target="_blank" class="px-2 py-1 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-[11px]">Specimen</a>
-      <button type="button" class="btn-del-sk px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px]" data-id="\${skId}">Hapus</button>
-    \`;
+    return `
+      <a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${skId}" target="_blank" class="px-2.5 py-1 rounded-lg bg-blue-900 hover:bg-blue-950 text-white font-bold text-[11px]">Cetak Resmi</a>
+      <a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${skId}&mode=specimen" target="_blank" class="px-2 py-1 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-[11px]">Specimen</a>
+      <button type="button" class="btn-del-sk px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-[11px]" data-id="${skId}">Hapus</button>
+    `;
   }
 
   // ===================== ADMIN LOGIC =====================
   if (ROLE === 'admin') {
     function loadPeriodik() {
       Simptk.api('sk_tugas.php', {
-        data: { action: 'periodik_queue', periode_id: \$('#per-sk-periode').val(), sekolah_id: \$('#per-sk-sekolah').val() },
+        data: { action: 'periodik_queue', periode_id: $('#per-sk-periode').val(), sekolah_id: $('#per-sk-sekolah').val() },
         loaderText: 'Memuat Periodik SK...'
       }).done(res => {
         const d = res.data || { queue: [], issued: [], next_number: 1 };
-        \$('#per-sk-awal').val(d.next_number || 1);
+        $('#per-sk-awal').val(d.next_number || 1);
         periodikIssued = d.issued || [];
 
         const q = d.queue || [];
-        \$('#per-q-tbody').html(q.length ? q.map(r => \`
+        $('#per-q-tbody').html(q.length ? q.map(r => `
           <tr class="hover:bg-blue-50/40">
-            <td class="p-2.5 text-center"><input type="checkbox" class="per-q-chk w-4 h-4 accent-blue-900" value="\${r.reg_id}" checked></td>
-            <td class="p-2.5"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-            <td class="p-2.5">\${Simptk.esc(r.tupoksi_nama || '-')}</td>
-            <td class="p-2.5 font-mono">\${Simptk.esc(r.tmt_sk)}</td>
+            <td class="p-2.5 text-center"><input type="checkbox" class="per-q-chk w-4 h-4 accent-blue-900" value="${r.reg_id}" checked></td>
+            <td class="p-2.5"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+            <td class="p-2.5">${Simptk.esc(r.tupoksi_nama || '-')}</td>
+            <td class="p-2.5 font-mono">${Simptk.esc(r.tmt_sk)}</td>
             <td class="p-2.5 font-mono">
-              <div class="font-bold \${r.is_pensiun_adjusted ? 'text-red-700' : 'text-blue-950'}">\${Simptk.esc(r.tst_sk)}</div>
-              \${r.is_pensiun_adjusted ? '<span class="px-1.5 py-0.5 rounded bg-yellow-200 text-blue-950 text-[10px] font-black">TST = Tgl Lahir Pensiun</span>' : ''}
+              <div class="font-bold ${r.is_pensiun_adjusted ? 'text-red-700' : 'text-blue-950'}">${Simptk.esc(r.tst_sk)}</div>
+              ${r.is_pensiun_adjusted ? '<span class="px-1.5 py-0.5 rounded bg-yellow-200 text-blue-950 text-[10px] font-black">TST = Tgl Lahir Pensiun</span>' : ''}
             </td>
           </tr>
-        \`).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada antrean PTK (pastikan registrasi sudah di-approve Admin di menu Registrasi Periodik).</td></tr>');
+        `).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada antrean PTK (pastikan registrasi sudah di-approve Admin di menu Registrasi Periodik).</td></tr>');
 
-        \$('#per-issued-tbody').html(periodikIssued.length ? periodikIssued.map((s, i) => \`
+        $('#per-issued-tbody').html(periodikIssued.length ? periodikIssued.map((s, i) => `
           <tr class="hover:bg-blue-50/40">
-            <td class="p-3 text-slate-400">\${i + 1}</td>
-            <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-            <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(s.nama_sekolah)}</div></td>
-            <td class="p-3 font-mono">\${Simptk.esc(s.tmt_sk)} s.d \${Simptk.esc(s.tst_sk || '-')}</td>
-            <td class="p-3 text-slate-600">\${Simptk.esc(s.keterangan || '-')}</td>
-            <td class="p-3 text-right whitespace-nowrap space-x-1">\${skPrintButtons(s.id)}</td>
+            <td class="p-3 text-slate-400">${i + 1}</td>
+            <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(s.tmt_sk)} s.d ${Simptk.esc(s.tst_sk || '-')}</td>
+            <td class="p-3 text-slate-600">${Simptk.esc(s.keterangan || '-')}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
           </tr>
-        \`).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada Periodik SK terbit pada filter ini.</td></tr>');
+        `).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada Periodik SK terbit pada filter ini.</td></tr>');
       });
     }
 
     function loadSk0() {
-      Simptk.api('sk_tugas.php', { data: { action: 'sk0_queue', sekolah_id: \$('#sk0-filter-sekolah').val() }, loaderText: 'Memuat SK 0 Tahun...' })
+      Simptk.api('sk_tugas.php', { data: { action: 'sk0_queue', sekolah_id: $('#sk0-filter-sekolah').val() }, loaderText: 'Memuat SK 0 Tahun...' })
         .done(res => {
           const d = res.data || { queue: [], issued: [] };
-          \$('#sk0-q-tbody').html(d.queue.length ? d.queue.map(r => \`
+          $('#sk0-q-tbody').html(d.queue.length ? d.queue.map(r => `
             <tr>
-              <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-              <td class="p-3"><div class="font-mono">\${Simptk.esc(r.nik)}</div><span class="px-2 py-0.5 rounded bg-yellow-100 text-blue-950 text-[10px] font-bold">\${Simptk.esc(r.sumber)}</span></td>
-              <td class="p-3">\${Simptk.esc(r.tmt || '-')} (\${Simptk.esc(r.masa_kerja)})</td>
-              <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="sk0" data-pid="\${r.ptk_id}" data-peng="\${r.pengajuan_id || 0}" data-nama="\${Simptk.esc(r.nama_gelar)}" data-tmt="\${Simptk.esc(r.tmt || '')}">Generate SK 0 Thn</button></td>
+              <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+              <td class="p-3"><div class="font-mono">${Simptk.esc(r.nik)}</div><span class="px-2 py-0.5 rounded bg-yellow-100 text-blue-950 text-[10px] font-bold">${Simptk.esc(r.sumber)}</span></td>
+              <td class="p-3">${Simptk.esc(r.tmt || '-')} (${Simptk.esc(r.masa_kerja)})</td>
+              <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="sk0" data-pid="${r.ptk_id}" data-peng="${r.pengajuan_id || 0}" data-nama="${Simptk.esc(r.nama_gelar)}" data-tmt="${Simptk.esc(r.tmt || '')}">Generate SK 0 Thn</button></td>
             </tr>
-          \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada antrean SK 0 Tahun.</td></tr>');
+          `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada antrean SK 0 Tahun.</td></tr>');
 
-          \$('#sk0-issued-tbody').html(d.issued.length ? d.issued.map(s => \`
+          $('#sk0-issued-tbody').html(d.issued.length ? d.issued.map(s => `
             <tr>
-              <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-              <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(s.nama_sekolah)}</div></td>
-              <td class="p-3 font-mono">\${Simptk.esc(s.tmt_sk)} s.d \${Simptk.esc(s.tst_sk || '-')}</td>
-              <td class="p-3 text-right whitespace-nowrap space-x-1">\${skPrintButtons(s.id)}</td>
+              <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+              <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+              <td class="p-3 font-mono">${Simptk.esc(s.tmt_sk)} s.d ${Simptk.esc(s.tst_sk || '-')}</td>
+              <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
             </tr>
-          \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK 0 Tahun terbit.</td></tr>');
+          `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK 0 Tahun terbit.</td></tr>');
         });
     }
 
@@ -506,23 +506,23 @@ $(function () {
       Simptk.api('sk_tugas.php?action=aktif_kembali_list', { loaderText: 'Memuat SK Aktif Kembali...' }).done(res => {
         const d = res.data || { candidates: [], issued: [] };
         akIssued = d.issued || [];
-        \$('#ak-cand-tbody').html(d.candidates.length ? d.candidates.map(r => \`
+        $('#ak-cand-tbody').html(d.candidates.length ? d.candidates.map(r => `
           <tr>
-            <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-            <td class="p-3 font-mono">\${Simptk.esc(r.nik)}<br><span class="text-blue-800">\${Simptk.esc(r.niy || '-')}</span></td>
-            <td class="p-3">\${Simptk.esc(r.tupoksi_nama || '-')}</td>
-            <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="aktif_kembali" data-pid="\${r.ptk_id}" data-nama="\${Simptk.esc(r.nama_gelar)}" data-tmt="">Terbitkan SK</button></td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(r.nik)}<br><span class="text-blue-800">${Simptk.esc(r.niy || '-')}</span></td>
+            <td class="p-3">${Simptk.esc(r.tupoksi_nama || '-')}</td>
+            <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="aktif_kembali" data-pid="${r.ptk_id}" data-nama="${Simptk.esc(r.nama_gelar)}" data-tmt="">Terbitkan SK</button></td>
           </tr>
-        \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada PTK dengan status "Pengaktifan Kembali". Ubah status di Data PTK jika diperlukan.</td></tr>');
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada PTK dengan status "Pengaktifan Kembali". Ubah status di Data PTK jika diperlukan.</td></tr>');
 
-        \$('#ak-issued-tbody').html(akIssued.length ? akIssued.map(s => \`
+        $('#ak-issued-tbody').html(akIssued.length ? akIssued.map(s => `
           <tr>
-            <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-            <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(s.nama_sekolah)}</div></td>
-            <td class="p-3 font-mono">\${Simptk.esc(s.tmt_sk)} s.d \${Simptk.esc(s.tst_sk || '-')}</td>
-            <td class="p-3 text-right whitespace-nowrap space-x-1">\${skPrintButtons(s.id)}</td>
+            <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(s.tmt_sk)} s.d ${Simptk.esc(s.tst_sk || '-')}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
           </tr>
-        \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK Aktif Kembali terbit.</td></tr>');
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK Aktif Kembali terbit.</td></tr>');
       });
     }
 
@@ -530,73 +530,73 @@ $(function () {
       Simptk.api('sk_tugas.php?action=pensiun_list', { loaderText: 'Memuat SK Pensiun...' }).done(res => {
         const d = res.data || { candidates: [], issued: [] };
         penIssued = d.issued || [];
-        \$('#pen-cand-tbody').html(d.candidates.length ? d.candidates.map(r => \`
+        $('#pen-cand-tbody').html(d.candidates.length ? d.candidates.map(r => `
           <tr>
-            <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-            <td class="p-3 font-mono">\${Simptk.esc(r.nik)}<br><span class="text-blue-800">\${Simptk.esc(r.niy || '-')}</span></td>
-            <td class="p-3 font-mono font-bold text-blue-900">\${Simptk.esc(r.tmt_pensiun_saran || '-')}</td>
-            <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="pensiun" data-pid="\${r.ptk_id}" data-nama="\${Simptk.esc(r.nama_gelar)}" data-tmt="\${Simptk.esc(r.tmt_pensiun_saran || '')}">Terbitkan SK Pensiun</button></td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(r.nik)}<br><span class="text-blue-800">${Simptk.esc(r.niy || '-')}</span></td>
+            <td class="p-3 font-mono font-bold text-blue-900">${Simptk.esc(r.tmt_pensiun_saran || '-')}</td>
+            <td class="p-3 text-right"><button type="button" class="btn-open-sg px-3 py-1.5 rounded-lg bg-blue-900 text-white font-bold text-xs" data-mode="pensiun" data-pid="${r.ptk_id}" data-nama="${Simptk.esc(r.nama_gelar)}" data-tmt="${Simptk.esc(r.tmt_pensiun_saran || '')}">Terbitkan SK Pensiun</button></td>
           </tr>
-        \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada PTK dengan status "Pensiun".</td></tr>');
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Tidak ada PTK dengan status "Pensiun".</td></tr>');
 
-        \$('#pen-issued-tbody').html(penIssued.length ? penIssued.map(s => \`
+        $('#pen-issued-tbody').html(penIssued.length ? penIssued.map(s => `
           <tr>
-            <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-            <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(s.nama_sekolah)}</div></td>
-            <td class="p-3 font-mono">\${Simptk.esc(s.tmt_sk || '-')}</td>
-            <td class="p-3 text-right whitespace-nowrap space-x-1">\${skPrintButtons(s.id)}</td>
+            <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+            <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+            <td class="p-3 font-mono">${Simptk.esc(s.tmt_sk || '-')}</td>
+            <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
           </tr>
-        \`).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK Pensiun terbit.</td></tr>');
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">Belum ada SK Pensiun terbit.</td></tr>');
       });
     }
 
     function addStrukturalRow() {
-      const idx = \$('.str-row').length + 1;
+      const idx = $('.str-row').length + 1;
       const ptkOpts = ['<option value="">-- Pilih PTK ' + idx + ' --</option>']
-        .concat(strPtks.map(p => \`<option value="\${p.id}">\${Simptk.esc(p.nama_gelar)} (\${Simptk.esc(p.nik)})</option>\`)).join('');
+        .concat(strPtks.map(p => `<option value="${p.id}">${Simptk.esc(p.nama_gelar)} (${Simptk.esc(p.nik)})</option>`)).join('');
       const jabOpts = ['<option value="">-- Pilih Jabatan ' + idx + ' --</option>']
-        .concat((INIT.jabatan || []).map(j => \`<option value="\${j.id}">\${Simptk.esc(j.nama)}</option>\`)).join('');
-      const perOpts = (INIT.periodes || []).map(p => \`<option value="\${p.id}">\${Simptk.esc(p.nama_periode)}</option>\`).join('');
+        .concat((INIT.jabatan || []).map(j => `<option value="${j.id}">${Simptk.esc(j.nama)}</option>`)).join('');
+      const perOpts = (INIT.periodes || []).map(p => `<option value="${p.id}">${Simptk.esc(p.nama_periode)}</option>`).join('');
 
-      \$('#str-rows-wrap').append(\`
+      $('#str-rows-wrap').append(`
         <div class="str-row grid grid-cols-1 md:grid-cols-12 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 items-center">
-          <div class="md:col-span-4"><select class="str-ptk w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">\${ptkOpts}</select></div>
-          <div class="md:col-span-4"><select class="str-jab w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">\${jabOpts}</select></div>
-          <div class="md:col-span-3"><select class="str-per w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">\${perOpts}</select></div>
+          <div class="md:col-span-4"><select class="str-ptk w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">${ptkOpts}</select></div>
+          <div class="md:col-span-4"><select class="str-jab w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">${jabOpts}</select></div>
+          <div class="md:col-span-3"><select class="str-per w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">${perOpts}</select></div>
           <div class="md:col-span-1 text-right"><button type="button" class="btn-str-rm px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 font-bold text-xs">✕</button></div>
         </div>
-      \`);
+      `);
     }
 
     function loadStruktural() {
-      const sid = \$('#str-sekolah').val() || 0;
+      const sid = $('#str-sekolah').val() || 0;
       Simptk.api('sk_tugas.php', { data: { action: 'struktural_list', sekolah_id: sid }, loaderText: 'Memuat SK Struktural...' })
         .done(res => {
           const d = res.data || { ptks: [], issued: [] };
           strPtks = d.ptks || [];
-          \$('#str-rows-wrap').empty();
+          $('#str-rows-wrap').empty();
           addStrukturalRow();
 
-          \$('#str-issued-tbody').html(d.issued.length ? d.issued.map(s => \`
+          $('#str-issued-tbody').html(d.issued.length ? d.issued.map(s => `
             <tr>
-              <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-              <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(s.nama_sekolah)}</div></td>
-              <td class="p-3 font-bold text-blue-900">\${Simptk.esc(s.jabatan_nama || '-')}</td>
-              <td class="p-3 text-xs">\${Simptk.esc(s.nama_periode || (s.tmt_sk + ' s.d ' + (s.tst_sk || '-')))}</td>
-              <td class="p-3 text-right whitespace-nowrap space-x-1">\${skPrintButtons(s.id)}</td>
+              <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+              <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(s.nama_sekolah)}</div></td>
+              <td class="p-3 font-bold text-blue-900">${Simptk.esc(s.jabatan_nama || '-')}</td>
+              <td class="p-3 text-xs">${Simptk.esc(s.nama_periode || (s.tmt_sk + ' s.d ' + (s.tst_sk || '-')))}</td>
+              <td class="p-3 text-right whitespace-nowrap space-x-1">${skPrintButtons(s.id)}</td>
             </tr>
-          \`).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada SK Struktural terbit pada sekolah ini.</td></tr>');
+          `).join('') : '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada SK Struktural terbit pada sekolah ini.</td></tr>');
         });
     }
 
     // Tab switching
     let activeSub = 'periodik';
-    \$('.sk-sub-tab').on('click', function () {
-      activeSub = \$(this).data('sub');
-      \$('.sk-sub-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$('.sk-panel').addClass('hidden');
-      \$('#sub-' + activeSub).removeClass('hidden');
+    $('.sk-sub-tab').on('click', function () {
+      activeSub = $(this).data('sub');
+      $('.sk-sub-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $('.sk-panel').addClass('hidden');
+      $('#sub-' + activeSub).removeClass('hidden');
       if (activeSub === 'periodik') loadPeriodik();
       if (activeSub === 'sk0') loadSk0();
       if (activeSub === 'aktif_kembali') loadAktifKembali();
@@ -604,28 +604,28 @@ $(function () {
       if (activeSub === 'struktural') loadStruktural();
     });
 
-    \$('#per-sk-periode, #per-sk-sekolah').on('change', loadPeriodik);
-    \$('#sk0-filter-sekolah').on('change', loadSk0);
-    \$('#str-sekolah').on('change', loadStruktural);
-    \$('#per-q-all').on('change', function () { \$('.per-q-chk').prop('checked', \$(this).is(':checked')); });
+    $('#per-sk-periode, #per-sk-sekolah').on('change', loadPeriodik);
+    $('#sk0-filter-sekolah').on('change', loadSk0);
+    $('#str-sekolah').on('change', loadStruktural);
+    $('#per-q-all').on('change', function () { $('.per-q-chk').prop('checked', $(this).is(':checked')); });
 
     // Generate Periodik SK
-    \$('#btn-gen-periodik').on('click', () => {
-      const ids = \$('.per-q-chk:checked').map(function () { return Number(\$(this).val()); }).get();
+    $('#btn-gen-periodik').on('click', () => {
+      const ids = $('.per-q-chk:checked').map(function () { return Number($(this).val()); }).get();
       if (!ids.length) { Simptk.toast('Pilih minimal satu PTK dari antrean.', 'warning'); return; }
       Simptk.confirmDialog({
         title: 'Generate Periodik SK?',
-        message: 'Terbitkan <strong>' + ids.length + ' SK Tugas Periodik</strong> mulai nomor urut <strong>' + Simptk.esc(\$('#per-sk-awal').val()) + '</strong>?',
+        message: 'Terbitkan <strong>' + ids.length + ' SK Tugas Periodik</strong> mulai nomor urut <strong>' + Simptk.esc($('#per-sk-awal').val()) + '</strong>?',
         confirmText: 'Ya, Generate SK', type: 'warning',
         onConfirm: () => {
           Simptk.api('sk_tugas.php?action=generate_periodik', {
             method: 'POST',
             data: {
-              periode_id: \$('#per-sk-periode').val(),
+              periode_id: $('#per-sk-periode').val(),
               reg_ids: JSON.stringify(ids),
-              format_nomor: \$('#per-sk-format').val(),
-              nomor_awal: \$('#per-sk-awal').val(),
-              kop_surat_id: \$('#per-sk-kop').val()
+              format_nomor: $('#per-sk-format').val(),
+              nomor_awal: $('#per-sk-awal').val(),
+              kop_surat_id: $('#per-sk-kop').val()
             },
             loaderText: 'Menerbitkan Periodik SK...'
           }).done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadPeriodik(); } });
@@ -633,68 +633,68 @@ $(function () {
       });
     });
 
-    \$('#btn-print-batch-periodik').on('click', () => {
+    $('#btn-print-batch-periodik').on('click', () => {
       if (!periodikIssued.length) { Simptk.toast('Belum ada SK terbit untuk dicetak massal.', 'warning'); return; }
       const ids = periodikIssued.map(x => x.id).join(',');
       window.open(Simptk.baseUrl + '/print.php?type=sk_batch&ids=' + ids, '_blank');
     });
 
     // Single SK Modal (SK 0 Tahun / Aktif Kembali / Pensiun)
-    \$(document).on('click', '.btn-open-sg', function () {
-      const mode = \$(this).data('mode');
-      const pid  = \$(this).data('pid');
-      const peng = \$(this).data('peng') || 0;
-      const nama = \$(this).data('nama');
-      const tmt  = \$(this).data('tmt') || new Date().toISOString().slice(0, 10);
+    $(document).on('click', '.btn-open-sg', function () {
+      const mode = $(this).data('mode');
+      const pid  = $(this).data('pid');
+      const peng = $(this).data('peng') || 0;
+      const nama = $(this).data('nama');
+      const tmt  = $(this).data('tmt') || new Date().toISOString().slice(0, 10);
       const yr   = new Date().getFullYear();
 
-      \$('#sg-mode').val(mode);
-      \$('#sg-ptk-id').val(pid);
-      \$('#sg-pengajuan-id').val(peng);
-      \$('#sg-ptk-label').text('PTK: ' + nama);
-      \$('#sg-tmt').val(tmt);
-      \$('#sg-urut').val(1);
+      $('#sg-mode').val(mode);
+      $('#sg-ptk-id').val(pid);
+      $('#sg-pengajuan-id').val(peng);
+      $('#sg-ptk-label').text('PTK: ' + nama);
+      $('#sg-tmt').val(tmt);
+      $('#sg-urut').val(1);
 
       if (mode === 'sk0') {
-        \$('#modal-sg-title').text('Generate SK 0 Tahun');
-        \$('#sg-format').val('{NO}/SK-0TH/YWH/' + yr);
-        \$('#sg-tmt-label').text('TMT SK 0 Tahun *');
-        \$('#sg-tst-wrap').removeClass('hidden');
-        \$('#sg-tst').val('');
+        $('#modal-sg-title').text('Generate SK 0 Tahun');
+        $('#sg-format').val('{NO}/SK-0TH/YWH/' + yr);
+        $('#sg-tmt-label').text('TMT SK 0 Tahun *');
+        $('#sg-tst-wrap').removeClass('hidden');
+        $('#sg-tst').val('');
       } else if (mode === 'aktif_kembali') {
-        \$('#modal-sg-title').text('Generate SK Aktif Kembali');
-        \$('#sg-format').val('{NO}/SK-AKTIF/YWH/' + yr);
-        \$('#sg-tmt-label').text('TMT Aktif Kembali *');
-        \$('#sg-tst-wrap').removeClass('hidden');
-        \$('#sg-tst').val('');
+        $('#modal-sg-title').text('Generate SK Aktif Kembali');
+        $('#sg-format').val('{NO}/SK-AKTIF/YWH/' + yr);
+        $('#sg-tmt-label').text('TMT Aktif Kembali *');
+        $('#sg-tst-wrap').removeClass('hidden');
+        $('#sg-tst').val('');
       } else {
-        \$('#modal-sg-title').text('Generate SK Pensiun');
-        \$('#sg-format').val('{NO}/SK-PENSIUN/YWH/' + yr);
-        \$('#sg-tmt-label').text('TMT Pensiun *');
-        \$('#sg-tst-wrap').addClass('hidden');
+        $('#modal-sg-title').text('Generate SK Pensiun');
+        $('#sg-format').val('{NO}/SK-PENSIUN/YWH/' + yr);
+        $('#sg-tmt-label').text('TMT Pensiun *');
+        $('#sg-tst-wrap').addClass('hidden');
       }
-      \$('#modal-gen-single').removeClass('hidden').addClass('flex');
+      $('#modal-gen-single').removeClass('hidden').addClass('flex');
     });
-    \$('.modal-sg-close').on('click', () => \$('#modal-gen-single').addClass('hidden').removeClass('flex'));
+    $('.modal-sg-close').on('click', () => $('#modal-gen-single').addClass('hidden').removeClass('flex'));
 
-    \$('#form-gen-single').on('submit', function (e) {
+    $('#form-gen-single').on('submit', function (e) {
       e.preventDefault();
-      const mode = \$('#sg-mode').val();
+      const mode = $('#sg-mode').val();
       const actMap = { sk0: 'generate_sk0', aktif_kembali: 'generate_aktif_kembali', pensiun: 'generate_pensiun' };
       const payload = {
-        ptk_id: \$('#sg-ptk-id').val(),
-        pengajuan_id: \$('#sg-pengajuan-id').val(),
-        format_nomor: \$('#sg-format').val(),
-        nomor_urut: \$('#sg-urut').val(),
-        nomor_surat: \$('#sg-urut').val(),
-        tmt_sk: \$('#sg-tmt').val(),
-        tst_sk: \$('#sg-tst').val(),
-        kop_surat_id: \$('#sg-kop').val()
+        ptk_id: $('#sg-ptk-id').val(),
+        pengajuan_id: $('#sg-pengajuan-id').val(),
+        format_nomor: $('#sg-format').val(),
+        nomor_urut: $('#sg-urut').val(),
+        nomor_surat: $('#sg-urut').val(),
+        tmt_sk: $('#sg-tmt').val(),
+        tst_sk: $('#sg-tst').val(),
+        kop_surat_id: $('#sg-kop').val()
       };
       Simptk.api('sk_tugas.php?action=' + actMap[mode], { method: 'POST', data: payload, loaderText: 'Menerbitkan SK...' })
         .done(res => {
           if (res.success) {
-            \$('#modal-gen-single').addClass('hidden').removeClass('flex');
+            $('#modal-gen-single').addClass('hidden').removeClass('flex');
             Simptk.toast(res.message, 'success');
             if (mode === 'sk0') loadSk0();
             if (mode === 'aktif_kembali') loadAktifKembali();
@@ -704,24 +704,24 @@ $(function () {
     });
 
     // SK Struktural dynamic rows
-    \$('#btn-str-add-row').on('click', addStrukturalRow);
-    \$('#str-rows-wrap').on('click', '.btn-str-rm', function () {
-      if (\$('.str-row').length > 1) \$(this).closest('.str-row').remove();
+    $('#btn-str-add-row').on('click', addStrukturalRow);
+    $('#str-rows-wrap').on('click', '.btn-str-rm', function () {
+      if ($('.str-row').length > 1) $(this).closest('.str-row').remove();
     });
-    \$('#btn-gen-struktural').on('click', () => {
+    $('#btn-gen-struktural').on('click', () => {
       const rows = [];
-      \$('.str-row').each(function () {
-        const pid = \$(this).find('.str-ptk').val(), jid = \$(this).find('.str-jab').val(), per = \$(this).find('.str-per').val();
+      $('.str-row').each(function () {
+        const pid = $(this).find('.str-ptk').val(), jid = $(this).find('.str-jab').val(), per = $(this).find('.str-per').val();
         if (pid && jid) rows.push({ ptk_id: Number(pid), jabatan_id: Number(jid), periode_id: Number(per || 0) });
       });
       if (!rows.length) { Simptk.toast('Pilih PTK dan Jabatan minimal 1 baris pejabat.', 'warning'); return; }
       Simptk.api('sk_tugas.php?action=generate_struktural', {
         method: 'POST',
         data: {
-          sekolah_id: \$('#str-sekolah').val(),
-          format_nomor: \$('#str-format').val(),
-          nomor_awal: \$('#str-awal').val(),
-          kop_surat_id: \$('#str-kop').val(),
+          sekolah_id: $('#str-sekolah').val(),
+          format_nomor: $('#str-format').val(),
+          nomor_awal: $('#str-awal').val(),
+          kop_surat_id: $('#str-kop').val(),
           pejabat_rows: JSON.stringify(rows)
         },
         loaderText: 'Menerbitkan SK Struktural...'
@@ -729,8 +729,8 @@ $(function () {
     });
 
     // Delete SK
-    \$(document).on('click', '.btn-del-sk', function () {
-      const id = \$(this).data('id');
+    $(document).on('click', '.btn-del-sk', function () {
+      const id = $(this).data('id');
       Simptk.confirmDialog({
         title: 'Hapus Dokumen SK?', message: 'Hapus SK ini? Jika SK Periodik, status registrasi akan dikembalikan ke antrean siap terbit.',
         confirmText: 'Ya, Hapus', type: 'danger',
@@ -756,19 +756,19 @@ $(function () {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Rekap SK');
       XLSX.writeFile(wb, filename);
     }
-    \$('#btn-exp-ak').on('click', () => exportSimple(akIssued, 'rekap_sk_aktif_kembali.xlsx'));
-    \$('#btn-exp-pen').on('click', () => exportSimple(penIssued, 'rekap_sk_pensiun.xlsx'));
+    $('#btn-exp-ak').on('click', () => exportSimple(akIssued, 'rekap_sk_aktif_kembali.xlsx'));
+    $('#btn-exp-pen').on('click', () => exportSimple(penIssued, 'rekap_sk_pensiun.xlsx'));
 
     initData(loadPeriodik);
   } else {
     // ===================== KEPALA SEKOLAH & PTK VIEW =====================
     function loadUserSk() {
-      Simptk.api('sk_tugas.php', { data: { action: 'my_sk_status', periode_id: \$('#u-sk-periode').val() }, loaderText: 'Memuat status SK...' })
+      Simptk.api('sk_tugas.php', { data: { action: 'my_sk_status', periode_id: $('#u-sk-periode').val() }, loaderText: 'Memuat status SK...' })
         .done(res => {
           const d = res.data || { periodik: [], sk_0_tahun: [], struktural: [] };
 
           // 1. Periodik SK
-          \$('#u-per-tbody').html(d.periodik.length ? d.periodik.map((r, i) => {
+          $('#u-per-tbody').html(d.periodik.length ? d.periodik.map((r, i) => {
             let stBadge = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Belum Diajukan</span>';
             if (r.sk_id) stBadge = '<span class="px-2.5 py-1 rounded-full text-[11px] font-black bg-blue-900 text-yellow-300">SK Terbit (SPECIMEN)</span>';
             else if (r.reg_status === 'approved_admin') stBadge = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Disetujui Admin (Menunggu Terbit SK)</span>';
@@ -776,48 +776,48 @@ $(function () {
             else if (r.reg_status === 'approved_kepsek') stBadge = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900">Pengajuan Sudah Masuk ke Admin</span>';
             else if (r.reg_status === 'submitted_ptk') stBadge = '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-yellow-100 text-yellow-800">Menunggu Kepala Sekolah</span>';
 
-            return \`
+            return `
               <tr class="hover:bg-blue-50/40">
-                <td class="p-3 text-slate-400">\${i + 1}</td>
-                <td class="p-3"><div class="font-extrabold text-blue-950">\${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">\${Simptk.esc(r.nama_sekolah)}</div></td>
-                <td class="p-3">\${stBadge}\${r.catatan_admin ? '<div class="text-[10px] text-slate-500 mt-1">' + Simptk.esc(r.catatan_admin) + '</div>' : ''}</td>
-                <td class="p-3 font-mono text-xs">\${r.nomor_sk ? '<div class="font-bold text-blue-950">' + Simptk.esc(r.nomor_sk) + '</div><div class="text-[10px] text-slate-500">' + Simptk.esc(r.tmt_sk) + ' s.d ' + Simptk.esc(r.tst_sk || '-') + '</div>' : '-'}</td>
-                <td class="p-3 text-right">\${r.sk_id ? \`<a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${r.sk_id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-extrabold text-xs">Lihat SK (SPECIMEN) ↗</a>\` : '<span class="text-xs text-slate-400">Belum terbit</span>'}</td>
+                <td class="p-3 text-slate-400">${i + 1}</td>
+                <td class="p-3"><div class="font-extrabold text-blue-950">${Simptk.esc(r.nama_gelar)}</div><div class="text-[11px] text-slate-500">${Simptk.esc(r.nama_sekolah)}</div></td>
+                <td class="p-3">${stBadge}${r.catatan_admin ? '<div class="text-[10px] text-slate-500 mt-1">' + Simptk.esc(r.catatan_admin) + '</div>' : ''}</td>
+                <td class="p-3 font-mono text-xs">${r.nomor_sk ? '<div class="font-bold text-blue-950">' + Simptk.esc(r.nomor_sk) + '</div><div class="text-[10px] text-slate-500">' + Simptk.esc(r.tmt_sk) + ' s.d ' + Simptk.esc(r.tst_sk || '-') + '</div>' : '-'}</td>
+                <td class="p-3 text-right">${r.sk_id ? `<a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${r.sk_id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-extrabold text-xs">Lihat SK (SPECIMEN) ↗</a>` : '<span class="text-xs text-slate-400">Belum terbit</span>'}</td>
               </tr>
-            \`;
+            `;
           }).join('') : '<tr><td colspan="5" class="p-8 text-center text-slate-400">Tidak ada data pada periode ini.</td></tr>');
 
           // 2. SK 0 Tahun
-          \$('#u-sk0-tbody').html(d.sk_0_tahun.length ? d.sk_0_tahun.map(s => \`
+          $('#u-sk0-tbody').html(d.sk_0_tahun.length ? d.sk_0_tahun.map(s => `
             <tr>
-              <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-              <td class="p-3 font-bold">\${Simptk.esc(s.nama_gelar)}</td>
-              <td class="p-3 font-mono text-xs">\${Simptk.esc(s.tmt_sk)} s.d \${Simptk.esc(s.tst_sk || '-')}</td>
-              <td class="p-3 text-right"><a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK (SPECIMEN) ↗</a></td>
+              <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+              <td class="p-3 font-bold">${Simptk.esc(s.nama_gelar)}</td>
+              <td class="p-3 font-mono text-xs">${Simptk.esc(s.tmt_sk)} s.d ${Simptk.esc(s.tst_sk || '-')}</td>
+              <td class="p-3 text-right"><a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK (SPECIMEN) ↗</a></td>
             </tr>
-          \`).join('') : '<tr><td colspan="4" class="p-8 text-center text-slate-400">Belum ada SK 0 Tahun terbit.</td></tr>');
+          `).join('') : '<tr><td colspan="4" class="p-8 text-center text-slate-400">Belum ada SK 0 Tahun terbit.</td></tr>');
 
           // 3. SK Struktural
-          \$('#u-str-tbody').html(d.struktural.length ? d.struktural.map(s => \`
+          $('#u-str-tbody').html(d.struktural.length ? d.struktural.map(s => `
             <tr>
-              <td class="p-3 font-mono font-bold text-blue-950">\${Simptk.esc(s.nomor_sk)}</td>
-              <td class="p-3 font-bold">\${Simptk.esc(s.nama_gelar)}</td>
-              <td class="p-3 font-extrabold text-blue-900">\${Simptk.esc(s.jabatan_nama || '-')}</td>
-              <td class="p-3 text-xs">\${Simptk.esc(s.nama_periode || (s.tmt_sk + ' s.d ' + (s.tst_sk || '-')))}</td>
-              <td class="p-3 text-right"><a href="\${Simptk.baseUrl}/print.php?type=sk_tugas&id=\${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK Pejabat (SPECIMEN) ↗</a></td>
+              <td class="p-3 font-mono font-bold text-blue-950">${Simptk.esc(s.nomor_sk)}</td>
+              <td class="p-3 font-bold">${Simptk.esc(s.nama_gelar)}</td>
+              <td class="p-3 font-extrabold text-blue-900">${Simptk.esc(s.jabatan_nama || '-')}</td>
+              <td class="p-3 text-xs">${Simptk.esc(s.nama_periode || (s.tmt_sk + ' s.d ' + (s.tst_sk || '-')))}</td>
+              <td class="p-3 text-right"><a href="${Simptk.baseUrl}/print.php?type=sk_tugas&id=${s.id}" target="_blank" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-blue-950 font-extrabold text-xs">Lihat SK Pejabat (SPECIMEN) ↗</a></td>
             </tr>
-          \`).join('') : '<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada SK Pejabat Struktural terbit.</td></tr>');
+          `).join('') : '<tr><td colspan="5" class="p-8 text-center text-slate-400">Belum ada SK Pejabat Struktural terbit.</td></tr>');
         });
     }
 
-    \$('.u-sk-tab').on('click', function () {
-      const sub = \$(this).data('sub');
-      \$('.u-sk-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$('.u-sk-panel').addClass('hidden');
-      \$('#u-panel-' + sub.replace('u_', '')).removeClass('hidden');
+    $('.u-sk-tab').on('click', function () {
+      const sub = $(this).data('sub');
+      $('.u-sk-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $('.u-sk-panel').addClass('hidden');
+      $('#u-panel-' + sub.replace('u_', '')).removeClass('hidden');
     });
-    \$('#u-sk-periode').on('change', loadUserSk);
+    $('#u-sk-periode').on('change', loadUserSk);
 
     initData(loadUserSk);
   }

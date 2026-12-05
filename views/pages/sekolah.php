@@ -307,10 +307,10 @@ $user = Auth::user();
 
 <?php
 $roleJs = json_encode($role);
-$pageScript = <<<HTML
+$pageScript = "<script>window.__ROLE = {$roleJs};</script>\n" . <<<'HTML'
 <script>
 $(function () {
-  const ROLE = {$roleJs};
+  const ROLE = window.__ROLE;
   const LABEL_MAP = {
     npsn: 'NPSN', nss: 'NSS', nama_sekolah: 'Nama Sekolah', akreditasi: 'Akreditasi',
     tgl_berlaku_akreditasi: 'Tgl Berlaku Akreditasi', no_ijin_operasional: 'No. Ijin Operasional',
@@ -326,38 +326,38 @@ $(function () {
           ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">DISETUJUI</span>'
           : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700">DITOLAK</span>');
 
-    const diffs = Object.keys(c.data_usulan || {}).map(k => \`
+    const diffs = Object.keys(c.data_usulan || {}).map(k => `
       <div class="grid grid-cols-12 gap-2 py-1.5 border-b border-slate-100 text-xs">
-        <div class="col-span-4 font-bold text-blue-950">\${Simptk.esc(LABEL_MAP[k] || k)}</div>
-        <div class="col-span-4 text-slate-500 line-through">\${Simptk.esc(c.data_sebelum[k] ?? '-')}</div>
-        <div class="col-span-4 font-bold text-emerald-700">\${Simptk.esc(c.data_usulan[k] ?? '-')}</div>
+        <div class="col-span-4 font-bold text-blue-950">${Simptk.esc(LABEL_MAP[k] || k)}</div>
+        <div class="col-span-4 text-slate-500 line-through">${Simptk.esc(c.data_sebelum[k] ?? '-')}</div>
+        <div class="col-span-4 font-bold text-emerald-700">${Simptk.esc(c.data_usulan[k] ?? '-')}</div>
       </div>
-    \`).join('');
+    `).join('');
 
-    const actions = (isAdmin && c.status === 'pending') ? \`
+    const actions = (isAdmin && c.status === 'pending') ? `
       <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
         <input type="text" class="chg-note flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs" placeholder="Catatan admin (opsional)...">
-        <button type="button" class="btn-chg-act px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs" data-id="\${c.id}" data-dec="disetujui">Setujui &amp; Terapkan</button>
-        <button type="button" class="btn-chg-act px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs" data-id="\${c.id}" data-dec="ditolak">Tolak</button>
+        <button type="button" class="btn-chg-act px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs" data-id="${c.id}" data-dec="disetujui">Setujui &amp; Terapkan</button>
+        <button type="button" class="btn-chg-act px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs" data-id="${c.id}" data-dec="ditolak">Tolak</button>
       </div>
-    \` : (c.catatan_admin ? \`<div class="mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><strong>Catatan Admin:</strong> \${Simptk.esc(c.catatan_admin)}</div>\` : '');
+    ` : (c.catatan_admin ? `<div class="mt-2 text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><strong>Catatan Admin:</strong> ${Simptk.esc(c.catatan_admin)}</div>` : '');
 
-    return \`
+    return `
       <div class="bg-white rounded-2xl border border-blue-100 p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div class="font-extrabold text-sm text-blue-950">\${Simptk.esc(c.nama_sekolah)} <span class="text-xs font-normal text-slate-500">(NPSN: \${Simptk.esc(c.npsn)})</span></div>
-            <div class="text-[11px] text-slate-500">Diajukan oleh \${Simptk.esc(c.pengaju_nama)} • \${Simptk.esc(c.created_at)}</div>
+            <div class="font-extrabold text-sm text-blue-950">${Simptk.esc(c.nama_sekolah)} <span class="text-xs font-normal text-slate-500">(NPSN: ${Simptk.esc(c.npsn)})</span></div>
+            <div class="text-[11px] text-slate-500">Diajukan oleh ${Simptk.esc(c.pengaju_nama)} • ${Simptk.esc(c.created_at)}</div>
           </div>
-          \${statusBadge}
+          ${statusBadge}
         </div>
         <div class="mt-2.5 p-2.5 rounded-xl bg-yellow-50/70 border border-yellow-200 text-xs text-blue-950">
-          <strong>Alasan:</strong> \${Simptk.esc(c.alasan)}
+          <strong>Alasan:</strong> ${Simptk.esc(c.alasan)}
         </div>
-        <div class="mt-2">\${diffs}</div>
-        \${actions}
+        <div class="mt-2">${diffs}</div>
+        ${actions}
       </div>
-    \`;
+    `;
   }
 
   // ===================== ADMIN LOGIC =====================
@@ -369,50 +369,50 @@ $(function () {
       Simptk.api('sekolah.php', { data: { action: 'ptk_options', sekolah_id: sekolahId }, silent: true }).done(res => {
         const opts = ['<option value="">-- Pilih Kepala Sekolah (Link Data PTK) --</option>'];
         (res.data || []).forEach(p => {
-          opts.push(\`<option value="\${p.id}" \${String(p.id) === String(selectedId) ? 'selected' : ''}>\${Simptk.esc(p.nama_lengkap)} (\${Simptk.esc(p.nik)})</option>\`);
+          opts.push(`<option value="${p.id}" ${String(p.id) === String(selectedId) ? 'selected' : ''}>${Simptk.esc(p.nama_lengkap)} (${Simptk.esc(p.nik)})</option>`);
         });
-        \$('#sek-kepsek').html(opts.join(''));
+        $('#sek-kepsek').html(opts.join(''));
       });
     }
 
     function loadSekolah() {
-      Simptk.api('sekolah.php', { data: { action: 'list', q: \$('#sek-search').val() }, loaderText: 'Memuat Data Sekolah...' }).done(res => {
+      Simptk.api('sekolah.php', { data: { action: 'list', q: $('#sek-search').val() }, loaderText: 'Memuat Data Sekolah...' }).done(res => {
         sekList = res.data || [];
         if (!sekList.length) {
-          \$('#sek-tbody').html('<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada data sekolah.</td></tr>');
+          $('#sek-tbody').html('<tr><td colspan="7" class="p-8 text-center text-slate-400">Belum ada data sekolah.</td></tr>');
           return;
         }
-        \$('#sek-tbody').html(sekList.map((s, i) => \`
+        $('#sek-tbody').html(sekList.map((s, i) => `
           <tr class="hover:bg-blue-50/40 transition">
-            <td class="py-3 px-4 text-slate-400 font-semibold">\${i + 1}</td>
+            <td class="py-3 px-4 text-slate-400 font-semibold">${i + 1}</td>
             <td class="py-3 px-4 font-mono text-xs">
-              <div class="font-bold text-blue-950">\${Simptk.esc(s.npsn)}</div>
-              <div class="text-slate-400">\${Simptk.esc(s.nss || '-')}</div>
+              <div class="font-bold text-blue-950">${Simptk.esc(s.npsn)}</div>
+              <div class="text-slate-400">${Simptk.esc(s.nss || '-')}</div>
             </td>
             <td class="py-3 px-4">
-              <div class="font-extrabold text-blue-950">\${Simptk.esc(s.nama_sekolah)}</div>
-              <div class="text-xs text-slate-500">Kepsek: \${Simptk.esc(s.nama_kepala_sekolah || 'Belum ditautkan')} • \${s.jumlah_ptk} PTK Aktif</div>
+              <div class="font-extrabold text-blue-950">${Simptk.esc(s.nama_sekolah)}</div>
+              <div class="text-xs text-slate-500">Kepsek: ${Simptk.esc(s.nama_kepala_sekolah || 'Belum ditautkan')} • ${s.jumlah_ptk} PTK Aktif</div>
             </td>
             <td class="py-3 px-4 text-xs">
-              <div><span class="px-2 py-0.5 rounded bg-yellow-100 text-blue-950 font-bold">Akred: \${Simptk.esc(s.akreditasi || '-')}</span></div>
-              <div class="text-slate-500 mt-1 truncate max-w-[180px]" title="\${Simptk.esc(s.no_ijin_operasional || '')}">Ijin: \${Simptk.esc(s.no_ijin_operasional || '-')}</div>
+              <div><span class="px-2 py-0.5 rounded bg-yellow-100 text-blue-950 font-bold">Akred: ${Simptk.esc(s.akreditasi || '-')}</span></div>
+              <div class="text-slate-500 mt-1 truncate max-w-[180px]" title="${Simptk.esc(s.no_ijin_operasional || '')}">Ijin: ${Simptk.esc(s.no_ijin_operasional || '-')}</div>
             </td>
             <td class="py-3 px-4 text-xs space-y-1">
-              \${s.dokumen_akreditasi_url ? \`<div><a href="\${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Dok. Akreditasi ↗</a></div>\` : '<div class="text-slate-400">Akred: -</div>'}
-              \${s.dokumen_ijin_operasional_url ? \`<div><a href="\${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Dok. Ijin Ops ↗</a></div>\` : '<div class="text-slate-400">Ijin: -</div>'}
+              ${s.dokumen_akreditasi_url ? `<div><a href="${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Dok. Akreditasi ↗</a></div>` : '<div class="text-slate-400">Akred: -</div>'}
+              ${s.dokumen_ijin_operasional_url ? `<div><a href="${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Dok. Ijin Ops ↗</a></div>` : '<div class="text-slate-400">Ijin: -</div>'}
             </td>
             <td class="py-3 px-4 text-center">
-              \${Number(s.is_submitted) === 1
+              ${Number(s.is_submitted) === 1
                 ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-900">Terkunci (Submitted)</span>'
                 : '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Draft</span>'}
             </td>
             <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-              <button type="button" class="btn-sek-edit px-2.5 py-1.5 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-xs" data-id="\${s.id}">Edit</button>
-              \${Number(s.is_submitted) === 1 ? \`<button type="button" class="btn-sek-unlock px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs" data-id="\${s.id}">Buka Kunci</button>\` : ''}
-              <button type="button" class="btn-sek-del px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs" data-id="\${s.id}" data-nama="\${Simptk.esc(s.nama_sekolah)}">Hapus</button>
+              <button type="button" class="btn-sek-edit px-2.5 py-1.5 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-xs" data-id="${s.id}">Edit</button>
+              ${Number(s.is_submitted) === 1 ? `<button type="button" class="btn-sek-unlock px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-xs" data-id="${s.id}">Buka Kunci</button>` : ''}
+              <button type="button" class="btn-sek-del px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs" data-id="${s.id}" data-nama="${Simptk.esc(s.nama_sekolah)}">Hapus</button>
             </td>
           </tr>
-        \`).join(''));
+        `).join(''));
       });
     }
 
@@ -420,68 +420,68 @@ $(function () {
       Simptk.api('sekolah.php?action=changes_list', { silent: true }).done(res => {
         const items = res.data || [];
         const pendingCount = items.filter(x => x.status === 'pending').length;
-        \$('#sek-pending-badge').text(pendingCount);
+        $('#sek-pending-badge').text(pendingCount);
         if (!items.length) {
-          \$('#sek-changes-container').html('<div class="bg-white rounded-2xl border border-blue-100 p-8 text-center text-sm text-slate-400">Belum ada pengajuan perubahan data sekolah.</div>');
+          $('#sek-changes-container').html('<div class="bg-white rounded-2xl border border-blue-100 p-8 text-center text-sm text-slate-400">Belum ada pengajuan perubahan data sekolah.</div>');
           return;
         }
-        \$('#sek-changes-container').html(items.map(c => renderChangeCard(c, true)).join(''));
+        $('#sek-changes-container').html(items.map(c => renderChangeCard(c, true)).join(''));
       });
     }
 
-    \$('.sek-tab').on('click', function () {
-      const tab = \$(this).data('tab');
-      \$('.sek-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
-      \$('#panel-sek-list').toggleClass('hidden', tab !== 'list');
-      \$('#panel-sek-changes').toggleClass('hidden', tab !== 'changes');
+    $('.sek-tab').on('click', function () {
+      const tab = $(this).data('tab');
+      $('.sek-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50 text-blue-900 hover:bg-yellow-100');
+      $('#panel-sek-list').toggleClass('hidden', tab !== 'list');
+      $('#panel-sek-changes').toggleClass('hidden', tab !== 'changes');
       if (tab === 'changes') loadChanges();
     });
 
     let tSearch = null;
-    \$('#sek-search').on('input', () => { clearTimeout(tSearch); tSearch = setTimeout(loadSekolah, 250); });
+    $('#sek-search').on('input', () => { clearTimeout(tSearch); tSearch = setTimeout(loadSekolah, 250); });
 
     function openSekModal(item = null) {
-      \$('#form-sek-admin')[0].reset();
-      \$('#sek-id').val(item ? item.id : 0);
-      \$('#modal-sek-title').text(item ? 'Edit Data Sekolah' : 'Tambah Data Sekolah');
+      $('#form-sek-admin')[0].reset();
+      $('#sek-id').val(item ? item.id : 0);
+      $('#modal-sek-title').text(item ? 'Edit Data Sekolah' : 'Tambah Data Sekolah');
       if (item) {
-        \$('#sek-npsn').val(item.npsn || '');
-        \$('#sek-nss').val(item.nss || '');
-        \$('#sek-nama').val(item.nama_sekolah || '');
-        \$('#sek-akred').val(item.akreditasi || '');
-        \$('#sek-tgl-akred').val(item.tgl_berlaku_akreditasi || '');
-        \$('#sek-no-ijin').val(item.no_ijin_operasional || '');
-        \$('#sek-tgl-ijin').val(item.tgl_berlaku_ijin_operasional || '');
-        \$('#sek-telp').val(item.no_telepon || '');
-        \$('#sek-alamat').val(item.alamat || '');
+        $('#sek-npsn').val(item.npsn || '');
+        $('#sek-nss').val(item.nss || '');
+        $('#sek-nama').val(item.nama_sekolah || '');
+        $('#sek-akred').val(item.akreditasi || '');
+        $('#sek-tgl-akred').val(item.tgl_berlaku_akreditasi || '');
+        $('#sek-no-ijin').val(item.no_ijin_operasional || '');
+        $('#sek-tgl-ijin').val(item.tgl_berlaku_ijin_operasional || '');
+        $('#sek-telp').val(item.no_telepon || '');
+        $('#sek-alamat').val(item.alamat || '');
       }
       loadPtkOptions(item ? (item.kepala_sekolah_ptk_id || '') : '', item ? item.id : 0);
-      \$('#modal-sek').removeClass('hidden').addClass('flex');
+      $('#modal-sek').removeClass('hidden').addClass('flex');
     }
 
-    \$('#btn-sek-add').on('click', () => openSekModal(null));
-    \$('.modal-sek-close').on('click', () => \$('#modal-sek').addClass('hidden').removeClass('flex'));
-    \$('#sek-tbody').on('click', '.btn-sek-edit', function () {
-      const s = sekList.find(x => Number(x.id) === Number(\$(this).data('id')));
+    $('#btn-sek-add').on('click', () => openSekModal(null));
+    $('.modal-sek-close').on('click', () => $('#modal-sek').addClass('hidden').removeClass('flex'));
+    $('#sek-tbody').on('click', '.btn-sek-edit', function () {
+      const s = sekList.find(x => Number(x.id) === Number($(this).data('id')));
       if (s) openSekModal(s);
     });
 
-    \$('#form-sek-admin').on('submit', function (e) {
+    $('#form-sek-admin').on('submit', function (e) {
       e.preventDefault();
       Simptk.api('sekolah.php?action=save', {
         method: 'POST', data: new FormData(this), loaderText: 'Menyimpan Data Sekolah...'
       }).done(res => {
         if (res.success) {
-          \$('#modal-sek').addClass('hidden').removeClass('flex');
+          $('#modal-sek').addClass('hidden').removeClass('flex');
           Simptk.toast(res.message, 'success');
           loadSekolah();
         }
       });
     });
 
-    \$('#sek-tbody').on('click', '.btn-sek-unlock', function () {
-      const id = \$(this).data('id');
+    $('#sek-tbody').on('click', '.btn-sek-unlock', function () {
+      const id = $(this).data('id');
       Simptk.confirmDialog({
         title: 'Buka Kunci Data Sekolah?',
         message: 'Kepala Sekolah akan dapat mengubah data dan melakukan Submit ulang.',
@@ -493,8 +493,8 @@ $(function () {
       });
     });
 
-    \$('#sek-tbody').on('click', '.btn-sek-del', function () {
-      const id = \$(this).data('id'), nama = \$(this).data('nama');
+    $('#sek-tbody').on('click', '.btn-sek-del', function () {
+      const id = $(this).data('id'), nama = $(this).data('nama');
       Simptk.confirmDialog({
         title: 'Hapus Sekolah?',
         message: 'Hapus <strong>' + Simptk.esc(nama) + '</strong>? Pastikan sudah tidak ada PTK pada sekolah ini.',
@@ -506,9 +506,9 @@ $(function () {
       });
     });
 
-    \$('#sek-changes-container').on('click', '.btn-chg-act', function () {
-      const id = \$(this).data('id'), dec = \$(this).data('dec');
-      const note = \$(this).closest('.bg-white').find('.chg-note').val();
+    $('#sek-changes-container').on('click', '.btn-chg-act', function () {
+      const id = $(this).data('id'), dec = $(this).data('dec');
+      const note = $(this).closest('.bg-white').find('.chg-note').val();
       Simptk.confirmDialog({
         title: dec === 'disetujui' ? 'Setujui Perubahan Data Sekolah?' : 'Tolak Pengajuan Perubahan?',
         message: dec === 'disetujui' ? 'Data usulan akan langsung diterapkan ke profil sekolah.' : 'Pengajuan akan ditandai ditolak.',
@@ -525,15 +525,15 @@ $(function () {
     });
 
     // Import Excel Sekolah
-    \$('#btn-sek-import').on('click', () => {
+    $('#btn-sek-import').on('click', () => {
       importedRows = [];
-      \$('#sek-import-file').val('');
-      \$('#sek-import-info').addClass('hidden');
-      \$('#btn-sek-do-import').prop('disabled', true);
-      \$('#modal-sek-import').removeClass('hidden').addClass('flex');
+      $('#sek-import-file').val('');
+      $('#sek-import-info').addClass('hidden');
+      $('#btn-sek-do-import').prop('disabled', true);
+      $('#modal-sek-import').removeClass('hidden').addClass('flex');
     });
-    \$('.modal-sek-imp-close').on('click', () => \$('#modal-sek-import').addClass('hidden').removeClass('flex'));
-    \$('#btn-sek-tpl').on('click', () => {
+    $('.modal-sek-imp-close').on('click', () => $('#modal-sek-import').addClass('hidden').removeClass('flex'));
+    $('#btn-sek-tpl').on('click', () => {
       const ws = XLSX.utils.aoa_to_sheet([
         ['NPSN', 'NSS', 'Nama Sekolah', 'Akreditasi', 'Tgl Berlaku Akreditasi', 'No Ijin Operasional', 'Tgl Berlaku Ijin', 'Alamat', 'No Telepon'],
         ['20532203', '202056003003', 'SMP Wachid Hasyim Surabaya', 'A', '2029-12-31', '421.3/100/2024', '2029-12-31', 'Jl. Sidotopo Wetan, Surabaya', '(031) 3760001']
@@ -542,7 +542,7 @@ $(function () {
       XLSX.utils.book_append_sheet(wb, ws, 'Sekolah');
       XLSX.writeFile(wb, 'template_data_sekolah.xlsx');
     });
-    \$('#sek-import-file').on('change', function (e) {
+    $('#sek-import-file').on('change', function (e) {
       const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = ev => {
@@ -560,17 +560,17 @@ $(function () {
             });
           }
         }
-        \$('#sek-import-info').removeClass('hidden').text('Terdeteksi ' + importedRows.length + ' baris data sekolah siap diimpor.');
-        \$('#btn-sek-do-import').prop('disabled', importedRows.length === 0);
+        $('#sek-import-info').removeClass('hidden').text('Terdeteksi ' + importedRows.length + ' baris data sekolah siap diimpor.');
+        $('#btn-sek-do-import').prop('disabled', importedRows.length === 0);
       };
       reader.readAsArrayBuffer(file);
     });
-    \$('#btn-sek-do-import').on('click', () => {
+    $('#btn-sek-do-import').on('click', () => {
       Simptk.api('sekolah.php?action=import', {
         method: 'POST', data: { rows: JSON.stringify(importedRows) }, loaderText: 'Mengimpor data sekolah...'
       }).done(res => {
         if (res.success) {
-          \$('#modal-sek-import').addClass('hidden').removeClass('flex');
+          $('#modal-sek-import').addClass('hidden').removeClass('flex');
           Simptk.toast(res.message, 'success');
           loadSekolah();
         }
@@ -596,33 +596,33 @@ $(function () {
         curSekolah = s;
 
         const optsHtml = ['<option value="">-- Pilih dari Data PTK --</option>']
-          .concat(ptkOpts.map(p => \`<option value="\${p.id}">\${Simptk.esc(p.nama_lengkap)} (\${Simptk.esc(p.nik)})</option>\`)).join('');
-        \$('#ks-kepsek, #chg-kepsek').html(optsHtml);
+          .concat(ptkOpts.map(p => `<option value="${p.id}">${Simptk.esc(p.nama_lengkap)} (${Simptk.esc(p.nik)})</option>`)).join('');
+        $('#ks-kepsek, #chg-kepsek').html(optsHtml);
 
-        \$('#ks-npsn').val(s.npsn || '');
-        \$('#ks-nss').val(s.nss || '');
-        \$('#ks-nama').val(s.nama_sekolah || '');
-        \$('#ks-akred').val(s.akreditasi || '');
-        \$('#ks-tgl-akred').val(s.tgl_berlaku_akreditasi || '');
-        \$('#ks-no-ijin').val(s.no_ijin_operasional || '');
-        \$('#ks-tgl-ijin').val(s.tgl_berlaku_ijin_operasional || '');
-        \$('#ks-telp').val(s.no_telepon || '');
-        \$('#ks-kepsek').val(s.kepala_sekolah_ptk_id || '');
-        \$('#ks-alamat').val(s.alamat || '');
+        $('#ks-npsn').val(s.npsn || '');
+        $('#ks-nss').val(s.nss || '');
+        $('#ks-nama').val(s.nama_sekolah || '');
+        $('#ks-akred').val(s.akreditasi || '');
+        $('#ks-tgl-akred').val(s.tgl_berlaku_akreditasi || '');
+        $('#ks-no-ijin').val(s.no_ijin_operasional || '');
+        $('#ks-tgl-ijin').val(s.tgl_berlaku_ijin_operasional || '');
+        $('#ks-telp').val(s.no_telepon || '');
+        $('#ks-kepsek').val(s.kepala_sekolah_ptk_id || '');
+        $('#ks-alamat').val(s.alamat || '');
 
-        \$('#ks-dok-akred-link').html(s.dokumen_akreditasi_url
-          ? \`<a href="\${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat Dokumen Akreditasi Tersimpan ↗</a>\`
+        $('#ks-dok-akred-link').html(s.dokumen_akreditasi_url
+          ? `<a href="${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat Dokumen Akreditasi Tersimpan ↗</a>`
           : '<span class="text-slate-400">Belum diunggah</span>');
-        \$('#ks-dok-ijin-link').html(s.dokumen_ijin_operasional_url
-          ? \`<a href="\${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat Dokumen Ijin Operasional Tersimpan ↗</a>\`
+        $('#ks-dok-ijin-link').html(s.dokumen_ijin_operasional_url
+          ? `<a href="${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="text-blue-700 font-bold hover:underline">Lihat Dokumen Ijin Operasional Tersimpan ↗</a>`
           : '<span class="text-slate-400">Belum diunggah</span>');
 
         const locked = Number(s.is_submitted) === 1;
-        \$('.ks-field').prop('disabled', locked).toggleClass('bg-slate-100 cursor-not-allowed', locked);
-        \$('#ks-draft-buttons').toggleClass('hidden', locked);
+        $('.ks-field').prop('disabled', locked).toggleClass('bg-slate-100 cursor-not-allowed', locked);
+        $('#ks-draft-buttons').toggleClass('hidden', locked);
 
         if (locked) {
-          \$('#ks-status-banner').html(\`
+          $('#ks-status-banner').html(`
             <div class="p-4 rounded-2xl bg-blue-900 text-white border-l-4 border-yellow-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div class="font-extrabold text-sm text-yellow-300">Data Sekolah Sudah Di-Submit &amp; Terkunci</div>
@@ -632,13 +632,13 @@ $(function () {
                 Ajukan Perubahan Data
               </button>
             </div>
-          \`);
+          `);
         } else {
-          \$('#ks-status-banner').html(\`
+          $('#ks-status-banner').html(`
             <div class="p-4 rounded-2xl bg-yellow-50 border border-yellow-300 text-blue-950 text-xs sm:text-sm">
               <strong>Status: Draft (Belum Submit).</strong> Silakan lengkapi data sekolah, klik <strong>Simpan Draft</strong>, lalu tekan <strong>Submit &amp; Kunci Data</strong> jika seluruh data sudah benar.
             </div>
-          \`);
+          `);
         }
       });
     }
@@ -646,13 +646,13 @@ $(function () {
     function loadKsChanges() {
       Simptk.api('sekolah.php?action=changes_list', { silent: true }).done(res => {
         const items = res.data || [];
-        \$('#ks-changes-list').html(items.length
+        $('#ks-changes-list').html(items.length
           ? items.map(c => renderChangeCard(c, false)).join('')
           : '<div class="text-xs text-slate-400">Belum ada pengajuan perubahan data sekolah.</div>');
       });
     }
 
-    \$('#form-sek-ks').on('submit', function (e) {
+    $('#form-sek-ks').on('submit', function (e) {
       e.preventDefault();
       Simptk.api('sekolah.php?action=save', {
         method: 'POST', data: new FormData(this), loaderText: 'Menyimpan draft sekolah...'
@@ -660,7 +660,7 @@ $(function () {
     });
 
     // Dialog Box Warning saat Submit! (Sesuai guideline hal. 1)
-    \$('#btn-ks-submit-lock').on('click', function () {
+    $('#btn-ks-submit-lock').on('click', function () {
       Simptk.confirmDialog({
         title: 'PERINGATAN — Kunci Data Sekolah?',
         message: 'Apakah Anda yakin ingin melakukan <strong>SUBMIT</strong> data sekolah? <br><br><span class="text-red-600 font-bold">Setelah di-submit, data tidak bisa dilakukan perubahan secara langsung.</span> Jika ingin mengubah di kemudian hari, Anda harus mengajukan perubahan data dengan alasannya ke Admin Yayasan.',
@@ -668,7 +668,7 @@ $(function () {
         type: 'warning',
         onConfirm: () => {
           // Simpan dulu perubahan draft terakhir, baru submit lock
-          Simptk.api('sekolah.php?action=save', { method: 'POST', data: new FormData(\$('#form-sek-ks')[0]), silent: true })
+          Simptk.api('sekolah.php?action=save', { method: 'POST', data: new FormData($('#form-sek-ks')[0]), silent: true })
             .done(() => {
               Simptk.api('sekolah.php?action=submit_lock', { method: 'POST', loaderText: 'Mengunci data sekolah...' })
                 .done(res => { if (res.success) { Simptk.toast(res.message, 'success'); loadKsData(); } });
@@ -677,30 +677,30 @@ $(function () {
       });
     });
 
-    \$(document).on('click', '#btn-open-ks-change', function () {
+    $(document).on('click', '#btn-open-ks-change', function () {
       if (!curSekolah) return;
-      \$('#form-ks-change')[0].reset();
-      \$('#chg-npsn').val(curSekolah.npsn || '');
-      \$('#chg-nss').val(curSekolah.nss || '');
-      \$('#chg-nama').val(curSekolah.nama_sekolah || '');
-      \$('#chg-akred').val(curSekolah.akreditasi || '');
-      \$('#chg-tgl-akred').val(curSekolah.tgl_berlaku_akreditasi || '');
-      \$('#chg-no-ijin').val(curSekolah.no_ijin_operasional || '');
-      \$('#chg-tgl-ijin').val(curSekolah.tgl_berlaku_ijin_operasional || '');
-      \$('#chg-telp').val(curSekolah.no_telepon || '');
-      \$('#chg-kepsek').val(curSekolah.kepala_sekolah_ptk_id || '');
-      \$('#chg-alamat').val(curSekolah.alamat || '');
-      \$('#modal-ks-change').removeClass('hidden').addClass('flex');
+      $('#form-ks-change')[0].reset();
+      $('#chg-npsn').val(curSekolah.npsn || '');
+      $('#chg-nss').val(curSekolah.nss || '');
+      $('#chg-nama').val(curSekolah.nama_sekolah || '');
+      $('#chg-akred').val(curSekolah.akreditasi || '');
+      $('#chg-tgl-akred').val(curSekolah.tgl_berlaku_akreditasi || '');
+      $('#chg-no-ijin').val(curSekolah.no_ijin_operasional || '');
+      $('#chg-tgl-ijin').val(curSekolah.tgl_berlaku_ijin_operasional || '');
+      $('#chg-telp').val(curSekolah.no_telepon || '');
+      $('#chg-kepsek').val(curSekolah.kepala_sekolah_ptk_id || '');
+      $('#chg-alamat').val(curSekolah.alamat || '');
+      $('#modal-ks-change').removeClass('hidden').addClass('flex');
     });
-    \$('.modal-ks-chg-close').on('click', () => \$('#modal-ks-change').addClass('hidden').removeClass('flex'));
+    $('.modal-ks-chg-close').on('click', () => $('#modal-ks-change').addClass('hidden').removeClass('flex'));
 
-    \$('#form-ks-change').on('submit', function (e) {
+    $('#form-ks-change').on('submit', function (e) {
       e.preventDefault();
       Simptk.api('sekolah.php?action=request_change', {
         method: 'POST', data: new FormData(this), loaderText: 'Mengirim pengajuan perubahan...'
       }).done(res => {
         if (res.success) {
-          \$('#modal-ks-change').addClass('hidden').removeClass('flex');
+          $('#modal-ks-change').addClass('hidden').removeClass('flex');
           Simptk.toast(res.message, 'success');
           loadKsChanges();
         }
@@ -723,26 +723,26 @@ $(function () {
         ['Kepala Sekolah', s.nama_kepala_sekolah || '-'],
         ['No. Telepon', s.no_telepon || '-'], ['Alamat', s.alamat || '-']
       ];
-      \$('#ptk-sekolah-view').html(\`
+      $('#ptk-sekolah-view').html(`
         <div class="pb-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-100 text-blue-950">Data Sekolah Naungan</span>
-            <h2 class="mt-1.5 text-xl font-extrabold text-blue-950">\${Simptk.esc(s.nama_sekolah)}</h2>
+            <h2 class="mt-1.5 text-xl font-extrabold text-blue-950">${Simptk.esc(s.nama_sekolah)}</h2>
           </div>
         </div>
         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-          \${rows.map(([k, v]) => \`
+          ${rows.map(([k, v]) => `
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
-              <div class="text-[11px] font-bold uppercase text-slate-500">\${Simptk.esc(k)}</div>
-              <div class="mt-1 font-bold text-blue-950">\${Simptk.esc(v)}</div>
+              <div class="text-[11px] font-bold uppercase text-slate-500">${Simptk.esc(k)}</div>
+              <div class="mt-1 font-bold text-blue-950">${Simptk.esc(v)}</div>
             </div>
-          \`).join('')}
+          `).join('')}
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
-          \${s.dokumen_akreditasi_url ? \`<a href="\${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="px-4 py-2 rounded-xl bg-blue-900 text-white font-bold text-xs">Unduh Dokumen Akreditasi ↗</a>\` : ''}
-          \${s.dokumen_ijin_operasional_url ? \`<a href="\${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="px-4 py-2 rounded-xl bg-yellow-400 text-blue-950 font-bold text-xs">Unduh Dokumen Ijin Operasional ↗</a>\` : ''}
+          ${s.dokumen_akreditasi_url ? `<a href="${Simptk.esc(s.dokumen_akreditasi_url)}" target="_blank" class="px-4 py-2 rounded-xl bg-blue-900 text-white font-bold text-xs">Unduh Dokumen Akreditasi ↗</a>` : ''}
+          ${s.dokumen_ijin_operasional_url ? `<a href="${Simptk.esc(s.dokumen_ijin_operasional_url)}" target="_blank" class="px-4 py-2 rounded-xl bg-yellow-400 text-blue-950 font-bold text-xs">Unduh Dokumen Ijin Operasional ↗</a>` : ''}
         </div>
-      \`);
+      `);
     });
   }
 });

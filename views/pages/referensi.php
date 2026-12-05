@@ -168,10 +168,10 @@ $tabs = [
 
 <?php
 $tabsJson = json_encode($tabs, JSON_UNESCAPED_UNICODE);
-$pageScript = <<<HTML
+$pageScript = "<script>window.__TABS = {$tabsJson};</script>\n" . <<<'HTML'
 <script>
 $(function () {
-  const TABS = {$tabsJson};
+  const TABS = window.__TABS;
   const TAB_MAP = {};
   TABS.forEach(t => TAB_MAP[t.key] = t);
 
@@ -184,24 +184,24 @@ $(function () {
     Simptk.api('referensi.php?action=counts', { silent: true }).done(function (res) {
       if (res.success && res.data) {
         Object.keys(res.data).forEach(k => {
-          \$('[data-count-for="' + k + '"]').text(res.data[k]);
+          $('[data-count-for="' + k + '"]').text(res.data[k]);
         });
       }
     });
   }
 
   function renderTable(items, extraKey) {
-    const \$tb = \$('#ref-tbody');
+    const $tb = $('#ref-tbody');
     const cfg = TAB_MAP[activeType];
 
     if (cfg.extraLabel) {
-      \$('#th-extra').removeClass('hidden').text(cfg.extraLabel);
+      $('#th-extra').removeClass('hidden').text(cfg.extraLabel);
     } else {
-      \$('#th-extra').addClass('hidden');
+      $('#th-extra').addClass('hidden');
     }
 
     if (!items.length) {
-      \$tb.html('<tr><td colspan="4" class="p-8 text-center text-slate-400">Belum ada data referensi pada kategori ini.</td></tr>');
+      $tb.html('<tr><td colspan="4" class="p-8 text-center text-slate-400">Belum ada data referensi pada kategori ini.</td></tr>');
       return;
     }
 
@@ -219,28 +219,28 @@ $(function () {
         extraCell = '<td class="py-3 px-5">' + val + '</td>';
       }
 
-      return \`
+      return `
         <tr class="hover:bg-blue-50/40 transition">
-          <td class="py-3 px-5 text-slate-400 font-semibold">\${idx + 1}</td>
-          <td class="py-3 px-5 font-semibold text-blue-950">\${Simptk.esc(item.nama)}</td>
-          \${extraCell}
+          <td class="py-3 px-5 text-slate-400 font-semibold">${idx + 1}</td>
+          <td class="py-3 px-5 font-semibold text-blue-950">${Simptk.esc(item.nama)}</td>
+          ${extraCell}
           <td class="py-3 px-5 text-right whitespace-nowrap">
-            <button type="button" class="btn-ref-edit px-2.5 py-1.5 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-xs mr-1 transition" data-id="\${item.id}">Edit</button>
-            <button type="button" class="btn-ref-del px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs transition" data-id="\${item.id}" data-nama="\${Simptk.esc(item.nama)}">Hapus</button>
+            <button type="button" class="btn-ref-edit px-2.5 py-1.5 rounded-lg bg-yellow-100 hover:bg-yellow-200 text-blue-950 font-bold text-xs mr-1 transition" data-id="${item.id}">Edit</button>
+            <button type="button" class="btn-ref-del px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs transition" data-id="${item.id}" data-nama="${Simptk.esc(item.nama)}">Hapus</button>
           </td>
         </tr>
-      \`;
+      `;
     }).join('');
-    \$tb.html(html);
+    $tb.html(html);
   }
 
   function loadList() {
     const cfg = TAB_MAP[activeType];
-    \$('#ref-title').text('Master ' + cfg.label);
-    \$('#ref-tbody').html('<tr><td colspan="4" class="p-6"><div class="skeleton-line w-full mb-2"></div><div class="skeleton-line w-2/3"></div></td></tr>');
+    $('#ref-title').text('Master ' + cfg.label);
+    $('#ref-tbody').html('<tr><td colspan="4" class="p-6"><div class="skeleton-line w-full mb-2"></div><div class="skeleton-line w-2/3"></div></td></tr>');
 
     Simptk.api('referensi.php', {
-      data: { action: 'list', type: activeType, q: \$('#ref-search').val() },
+      data: { action: 'list', type: activeType, q: $('#ref-search').val() },
       loaderText: 'Memuat ' + cfg.label + '...'
     }).done(function (res) {
       if (res.success && res.data) {
@@ -251,20 +251,20 @@ $(function () {
   }
 
   // Switch Tab
-  \$('#ref-tabs').on('click', '.ref-tab', function () {
-    activeType = \$(this).data('type');
-    \$('.ref-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50/70 text-blue-900 hover:bg-yellow-100');
-    \$('.ref-tab .ref-count').removeClass('bg-yellow-400 text-blue-950').addClass('bg-white text-blue-900');
+  $('#ref-tabs').on('click', '.ref-tab', function () {
+    activeType = $(this).data('type');
+    $('.ref-tab').removeClass('bg-blue-900 text-white shadow-sm').addClass('bg-blue-50/70 text-blue-900 hover:bg-yellow-100');
+    $('.ref-tab .ref-count').removeClass('bg-yellow-400 text-blue-950').addClass('bg-white text-blue-900');
 
-    \$(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50/70 text-blue-900 hover:bg-yellow-100');
-    \$(this).find('.ref-count').addClass('bg-yellow-400 text-blue-950').removeClass('bg-white text-blue-900');
+    $(this).addClass('bg-blue-900 text-white shadow-sm').removeClass('bg-blue-50/70 text-blue-900 hover:bg-yellow-100');
+    $(this).find('.ref-count').addClass('bg-yellow-400 text-blue-950').removeClass('bg-white text-blue-900');
 
-    \$('#ref-search').val('');
+    $('#ref-search').val('');
     loadList();
   });
 
   // Search debounce
-  \$('#ref-search').on('input', function () {
+  $('#ref-search').on('input', function () {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(loadList, 260);
   });
@@ -272,50 +272,50 @@ $(function () {
   // Buka Modal Tambah / Edit
   function openFormModal(item = null) {
     const cfg = TAB_MAP[activeType];
-    \$('#modal-ref-title').text((item ? 'Edit ' : 'Tambah ') + cfg.label);
-    \$('#ref-type').val(activeType);
-    \$('#ref-id').val(item ? item.id : 0);
-    \$('#ref-nama').val(item ? item.nama : '');
+    $('#modal-ref-title').text((item ? 'Edit ' : 'Tambah ') + cfg.label);
+    $('#ref-type').val(activeType);
+    $('#ref-id').val(item ? item.id : 0);
+    $('#ref-nama').val(item ? item.nama : '');
 
     if (cfg.extraLabel) {
-      \$('#wrap-ref-extra').removeClass('hidden');
-      \$('#label-ref-extra').text(cfg.extraLabel);
-      \$('#hint-ref-extra').text(cfg.extraHint || '');
+      $('#wrap-ref-extra').removeClass('hidden');
+      $('#label-ref-extra').text(cfg.extraLabel);
+      $('#hint-ref-extra').text(cfg.extraHint || '');
       if (cfg.extraType === 'select') {
-        \$('#ref-extra-input').addClass('hidden').removeAttr('name');
-        \$('#ref-extra-select').removeClass('hidden').attr('name', 'extra').val(item ? String(item.is_guru) : '1');
+        $('#ref-extra-input').addClass('hidden').removeAttr('name');
+        $('#ref-extra-select').removeClass('hidden').attr('name', 'extra').val(item ? String(item.is_guru) : '1');
       } else {
-        \$('#ref-extra-select').addClass('hidden').removeAttr('name');
+        $('#ref-extra-select').addClass('hidden').removeAttr('name');
         const extraVal = item ? (item.urutan ?? item.kode ?? item.kode_bank ?? '') : '';
-        \$('#ref-extra-input').removeClass('hidden').attr({ name: 'extra', type: cfg.extraType || 'text' }).val(extraVal);
+        $('#ref-extra-input').removeClass('hidden').attr({ name: 'extra', type: cfg.extraType || 'text' }).val(extraVal);
       }
     } else {
-      \$('#wrap-ref-extra').addClass('hidden');
-      \$('#ref-extra-input, #ref-extra-select').removeAttr('name');
+      $('#wrap-ref-extra').addClass('hidden');
+      $('#ref-extra-input, #ref-extra-select').removeAttr('name');
     }
 
-    \$('#modal-ref').removeClass('hidden').addClass('flex');
-    setTimeout(() => \$('#ref-nama').trigger('focus'), 60);
+    $('#modal-ref').removeClass('hidden').addClass('flex');
+    setTimeout(() => $('#ref-nama').trigger('focus'), 60);
   }
 
-  \$('#btn-ref-add').on('click', () => openFormModal(null));
-  \$('.modal-ref-close').on('click', () => \$('#modal-ref').addClass('hidden').removeClass('flex'));
+  $('#btn-ref-add').on('click', () => openFormModal(null));
+  $('.modal-ref-close').on('click', () => $('#modal-ref').addClass('hidden').removeClass('flex'));
 
-  \$('#ref-tbody').on('click', '.btn-ref-edit', function () {
-    const id = Number(\$(this).data('id'));
+  $('#ref-tbody').on('click', '.btn-ref-edit', function () {
+    const id = Number($(this).data('id'));
     const item = currentItems.find(x => Number(x.id) === id);
     if (item) openFormModal(item);
   });
 
-  \$('#form-ref').on('submit', function (e) {
+  $('#form-ref').on('submit', function (e) {
     e.preventDefault();
     Simptk.api('referensi.php?action=save', {
       method: 'POST',
-      data: \$(this).serialize(),
+      data: $(this).serialize(),
       loaderText: 'Menyimpan referensi...'
     }).done(function (res) {
       if (res.success) {
-        \$('#modal-ref').addClass('hidden').removeClass('flex');
+        $('#modal-ref').addClass('hidden').removeClass('flex');
         Simptk.toast(res.message, 'success');
         loadList();
         loadCounts();
@@ -324,9 +324,9 @@ $(function () {
   });
 
   // Hapus Referensi
-  \$('#ref-tbody').on('click', '.btn-ref-del', function () {
-    const id = \$(this).data('id');
-    const nama = \$(this).data('nama');
+  $('#ref-tbody').on('click', '.btn-ref-del', function () {
+    const id = $(this).data('id');
+    const nama = $(this).data('nama');
     Simptk.confirmDialog({
       title: 'Hapus Data Referensi?',
       message: 'Anda yakin ingin menghapus <strong>' + Simptk.esc(nama) + '</strong>? Data yang sudah terhapus tidak dapat dikembalikan.',
@@ -349,23 +349,23 @@ $(function () {
   });
 
   // Modal Import Excel
-  \$('#btn-ref-import').on('click', function () {
+  $('#btn-ref-import').on('click', function () {
     const cfg = TAB_MAP[activeType];
     parsedImportRows = [];
-    \$('#import-file').val('');
-    \$('#import-preview-wrap').addClass('hidden');
-    \$('#btn-do-import').prop('disabled', true);
-    \$('#modal-import-title').text('Import Excel — ' + cfg.label);
-    \$('#import-format-hint').text(cfg.extraLabel
+    $('#import-file').val('');
+    $('#import-preview-wrap').addClass('hidden');
+    $('#btn-do-import').prop('disabled', true);
+    $('#modal-import-title').text('Import Excel — ' + cfg.label);
+    $('#import-format-hint').text(cfg.extraLabel
       ? 'Kolom A: Nama Referensi | Kolom B: ' + cfg.extraLabel
       : 'Kolom A: Nama Referensi (baris pertama sebagai header)');
-    \$('#modal-import').removeClass('hidden').addClass('flex');
+    $('#modal-import').removeClass('hidden').addClass('flex');
   });
 
-  \$('.modal-import-close').on('click', () => \$('#modal-import').addClass('hidden').removeClass('flex'));
+  $('.modal-import-close').on('click', () => $('#modal-import').addClass('hidden').removeClass('flex'));
 
   // Unduh Template .xlsx instan menggunakan SheetJS
-  \$('#btn-download-tpl').on('click', function () {
+  $('#btn-download-tpl').on('click', function () {
     if (typeof XLSX === 'undefined') {
       Simptk.toast('Library Excel sedang dimuat, coba sesaat lagi.', 'warning');
       return;
@@ -382,7 +382,7 @@ $(function () {
   });
 
   // Parse File Excel / CSV di browser (hemat resource server!)
-  \$('#import-file').on('change', function (e) {
+  $('#import-file').on('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
     if (typeof XLSX === 'undefined') {
@@ -407,20 +407,20 @@ $(function () {
         }
 
         const cfg = TAB_MAP[activeType];
-        \$('#imp-th-extra').toggleClass('hidden', !cfg.extraLabel).text(cfg.extraLabel || '');
-        \$('#import-preview-count').text(parsedImportRows.length + ' baris');
+        $('#imp-th-extra').toggleClass('hidden', !cfg.extraLabel).text(cfg.extraLabel || '');
+        $('#import-preview-count').text(parsedImportRows.length + ' baris');
 
-        const previewHtml = parsedImportRows.slice(0, 50).map((r, i) => \`
+        const previewHtml = parsedImportRows.slice(0, 50).map((r, i) => `
           <tr>
-            <td class="p-2 text-slate-400">\${i + 1}</td>
-            <td class="p-2 font-semibold text-blue-950">\${Simptk.esc(r.nama)}</td>
-            \${cfg.extraLabel ? '<td class="p-2 text-slate-600">' + Simptk.esc(r.extra) + '</td>' : ''}
+            <td class="p-2 text-slate-400">${i + 1}</td>
+            <td class="p-2 font-semibold text-blue-950">${Simptk.esc(r.nama)}</td>
+            ${cfg.extraLabel ? '<td class="p-2 text-slate-600">' + Simptk.esc(r.extra) + '</td>' : ''}
           </tr>
-        \`).join('');
+        `).join('');
 
-        \$('#import-preview-body').html(previewHtml || '<tr><td colspan="3" class="p-3 text-center text-slate-400">Tidak ada baris valid (mulai dari baris ke-2).</td></tr>');
-        \$('#import-preview-wrap').removeClass('hidden');
-        \$('#btn-do-import').prop('disabled', parsedImportRows.length === 0);
+        $('#import-preview-body').html(previewHtml || '<tr><td colspan="3" class="p-3 text-center text-slate-400">Tidak ada baris valid (mulai dari baris ke-2).</td></tr>');
+        $('#import-preview-wrap').removeClass('hidden');
+        $('#btn-do-import').prop('disabled', parsedImportRows.length === 0);
       } catch (err) {
         Simptk.toast('Gagal membaca file Excel/CSV. Pastikan format file valid.', 'error');
       }
@@ -428,7 +428,7 @@ $(function () {
     reader.readAsArrayBuffer(file);
   });
 
-  \$('#btn-do-import').on('click', function () {
+  $('#btn-do-import').on('click', function () {
     if (!parsedImportRows.length) return;
     Simptk.api('referensi.php?action=import', {
       method: 'POST',
@@ -436,7 +436,7 @@ $(function () {
       loaderText: 'Mengimpor ' + parsedImportRows.length + ' data...'
     }).done(function (res) {
       if (res.success) {
-        \$('#modal-import').addClass('hidden').removeClass('flex');
+        $('#modal-import').addClass('hidden').removeClass('flex');
         Simptk.toast(res.message, 'success');
         loadList();
         loadCounts();
