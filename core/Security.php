@@ -86,8 +86,29 @@ final class Security
             return ['ok' => false, 'error' => 'Format berkas tidak diizinkan. Gunakan: ' . strtoupper(implode(', ', $allowedExt))];
         }
 
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
+        $mime = false;
+        if (class_exists('finfo')) {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->file($file['tmp_name']);
+        } elseif (function_exists('mime_content_type')) {
+            $mime = @mime_content_type($file['tmp_name']);
+        } else {
+            // Fallback aman berbasis magic bytes bila ekstensi fileinfo belum aktif di server
+            $head = @file_get_contents($file['tmp_name'], false, null, 0, 12);
+            if ($head !== false) {
+                if (str_starts_with($head, '%PDF-')) {
+                    $mime = 'application/pdf';
+                } elseif (str_starts_with($head, "\x89PNG\r\n\x1a\n")) {
+                    $mime = 'image/png';
+                } elseif (str_starts_with($head, "\xFF\xD8\xFF")) {
+                    $mime = 'image/jpeg';
+                } elseif (str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP') {
+                    $mime = 'image/webp';
+                } elseif (str_starts_with($head, "\x00\x00\x01\x00")) {
+                    $mime = 'image/x-icon';
+                }
+            }
+        }
         if ($mime === false || !in_array($mime, $allowedMime, true)) {
             return ['ok' => false, 'error' => 'Tipe konten berkas tidak valid atau rusak.'];
         }
